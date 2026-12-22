@@ -8,13 +8,17 @@ import {
   Database,
   Download,
   ImageOff,
+  LogOut,
   RefreshCw,
   ShieldCheck,
   Upload,
+  UserCheck,
 } from 'lucide-react';
 import { isScreenshotImportConfigured } from '../../adapters/screenshotImport.js';
 import { HEROES, HERO_ROSTER_META } from '../../data/heroes.js';
 import { repo } from '../../db/repository.js';
+import { useAuth } from '../../sync/AuthContext.jsx';
+import { InlineSignInForm } from '../auth/JoinSharePage.jsx';
 
 function formatBackupFilename() {
   const date = new Date().toISOString().slice(0, 10);
@@ -28,9 +32,12 @@ export function SettingsPage({ onBack, updateAvailable = false, onApplyUpdate })
   const [pendingRaw, setPendingRaw] = useState(null);
   const [skippedCount, setSkippedCount] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   const stats = useLiveQuery(() => repo.getStorageStats(), []);
   const screenshotReady = isScreenshotImportConfigured();
+  const { configured: supabaseReady, user, isAnonymous, loading: authLoading, authError, signOut } =
+    useAuth();
 
   const applyImportResult = (result, rawJson) => {
     if (!result.ok) {
@@ -112,6 +119,15 @@ export function SettingsPage({ onBack, updateAvailable = false, onApplyUpdate })
   const handleDismissOverwrite = () => {
     setPendingRaw(null);
     setSkippedCount(0);
+  };
+
+  const handleSignOut = async () => {
+    setSigningOut(true);
+    try {
+      await signOut();
+    } finally {
+      setSigningOut(false);
+    }
   };
 
   const storageRows = [
@@ -315,15 +331,122 @@ export function SettingsPage({ onBack, updateAvailable = false, onApplyUpdate })
           <section className="rounded-xl border border-border-subtle bg-surface p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Cloud className="h-4 w-4 text-muted" aria-hidden="true" />
-                <h2 className="text-base font-semibold text-slate-100">Cloud sharing (Phase 2)</h2>
+                <UserCheck
+                  className={`h-4 w-4 ${supabaseReady && user && !isAnonymous ? 'text-win' : 'text-muted'}`}
+                  aria-hidden="true"
+                />
+                <h2 className="text-base font-semibold text-slate-100">Cloud account</h2>
               </div>
-              <span className="inline-flex items-center rounded-full border border-border-subtle bg-surface-raised px-2.5 py-0.5 text-xs font-medium text-muted">
-                Local only
+              <span
+                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                  !supabaseReady
+                    ? 'border-border-subtle bg-surface-raised text-muted'
+                    : user && !isAnonymous
+                      ? 'border-win/40 bg-win/15 text-win'
+                      : isAnonymous
+                        ? 'border-pick/40 bg-pick/15 text-pick'
+                        : 'border-border-subtle bg-surface-raised text-muted'
+                }`}
+              >
+                {!supabaseReady
+                  ? 'Not configured'
+                  : authLoading
+                    ? 'Checking…'
+                    : user && !isAnonymous
+                      ? 'Signed in'
+                      : isAnonymous
+                        ? 'Anonymous viewer'
+                        : 'Signed out'}
               </span>
             </div>
-            <p className="mt-2 text-xs text-muted">
-              Private local-first mode is active on this device. Team sync and share links unlock once Supabase credentials are configured in Phase 2.
+
+            {!supabaseReady ? (
+              <p className="mt-2 text-xs leading-relaxed text-muted">
+                Supabase is not configured on this build. Copy{' '}
+                <code className="rounded bg-surface-raised px-1.5 py-0.5 text-slate-200">.env.example</code>{' '}
+                to <code className="rounded bg-surface-raised px-1.5 py-0.5 text-slate-200">.env.local</code>{' '}
+                (see <code className="rounded bg-surface-raised px-1.5 py-0.5 text-slate-200">supabase/README.md</code>)
+                to sign in and sync teams across devices.
+              </p>
+            ) : user && !isAnonymous ? (
+              <div className="mt-3 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border-subtle bg-surface-raised/60 px-3 py-2.5">
+                  <div className="min-w-0">
+                    <div className="truncate text-sm font-medium text-slate-100">
+                      {user.email || 'Signed-in account'}
+                    </div>
+                    <div className="text-xs text-muted">
+                      Private local teams stay on this device even if you sign out.
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={signingOut}
+                    onClick={handleSignOut}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3 text-xs font-semibold text-slate-100 hover:border-loss/60 hover:text-loss focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50"
+                  >
+                    <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                    {signingOut ? 'Signing out…' : 'Sign out'}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-3 space-y-4">
+                {isAnonymous ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border-subtle bg-surface-raised/60 px-3 py-2.5 text-xs">
+                    <span className="text-slate-200">
+                      Anonymous viewer session — sign in below to create cloud teams or join editor links.
+                    </span>
+                    <button
+                      type="button"
+                      disabled={signingOut}
+                      onClick={handleSignOut}
+                      className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-border-subtle bg-surface px-2.5 font-medium text-muted hover:text-slate-100 disabled:opacity-50"
+                    >
+                      <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                      Sign out
+                    </button>
+                  </div>
+                ) : (
+                  <p className="text-xs text-muted">
+                    Sign in to enable cloud sync, invite teammates, or accept editor share links.
+                    Private local teams stay on this device either way.
+                  </p>
+                )}
+                <InlineSignInForm compact />
+              </div>
+            )}
+
+            {authError ? (
+              <p className="mt-2 text-xs font-medium text-loss" role="alert">
+                {authError}
+              </p>
+            ) : null}
+          </section>
+
+          <section className="rounded-xl border border-border-subtle bg-surface p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Cloud
+                  className={`h-4 w-4 ${supabaseReady ? 'text-accent' : 'text-muted'}`}
+                  aria-hidden="true"
+                />
+                <h2 className="text-base font-semibold text-slate-100">Cloud sharing</h2>
+              </div>
+              <span
+                className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                  supabaseReady
+                    ? 'border-win/40 bg-win/15 text-win'
+                    : 'border-border-subtle bg-surface-raised text-muted'
+                }`}
+              >
+                {supabaseReady ? 'Configured' : 'Local only'}
+              </span>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-muted">
+              {supabaseReady
+                ? 'Supabase is configured. Open any team’s Share tab to enable cloud sync, create Viewer or Editor links, or invite coaches by email. Private local teams remain strictly on this device until promoted.'
+                : 'Private local-first mode is active on this device. Team sync and share links unlock once Supabase credentials are added to .env.local (see supabase/README.md).'}
             </p>
           </section>
         </div>

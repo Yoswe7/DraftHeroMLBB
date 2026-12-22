@@ -1,10 +1,22 @@
-export function SyncStatusPill({ isOnline = true, outboxCount = 0, mode = 'local', className = '' }) {
+export function SyncStatusPill({
+  isOnline = true,
+  outboxCount = 0,
+  mode = 'local',
+  syncState = 'idle',
+  className = '',
+}) {
   const safeOutbox = Number.isFinite(outboxCount) && outboxCount > 0 ? Math.floor(outboxCount) : 0;
 
   let dotClass = 'bg-win';
   let label = 'Synced';
 
-  if (!isOnline) {
+  if (syncState === 'revoked') {
+    dotClass = 'bg-loss';
+    label = 'Disconnected';
+  } else if (syncState === 'syncing') {
+    dotClass = 'bg-accent animate-pulse motion-reduce:animate-none';
+    label = 'Syncing…';
+  } else if (!isOnline) {
     dotClass = 'bg-pick';
     label = safeOutbox > 0 ? `Offline · ${safeOutbox} queued` : 'Offline';
   } else if (mode === 'local' && safeOutbox === 0) {
@@ -13,6 +25,9 @@ export function SyncStatusPill({ isOnline = true, outboxCount = 0, mode = 'local
   } else if (safeOutbox > 0) {
     dotClass = 'bg-accent';
     label = `${safeOutbox} queued`;
+  } else if (syncState === 'error') {
+    dotClass = 'bg-pick';
+    label = 'Sync retry';
   }
 
   return (
