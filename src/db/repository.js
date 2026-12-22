@@ -1,10 +1,15 @@
 import { buildBackupPayload, validateBackupPayload } from '../domain/backup.js';
 import { LANES, clampNonNegativeInt, createId, nowIso } from '../domain/types.js';
+import { enqueueOutboxEntry } from '../sync/syncEngine.js';
 import { db } from './schema.js';
 
 const SYNCED_TABLES = ['teams', 'players', 'hero_stats', 'matches', 'match_picks'];
 const VALID_SIDES = new Set(['blue', 'red', 'unknown']);
 const VALID_RESULTS = new Set(['win', 'loss']);
+
+export function shouldQueueSync(team) {
+  return Boolean(team && team.shareMode !== 'private' && team.syncState !== 'revoked');
+}
 
 function isActive(record) {
   return record != null && record.deletedAt == null;
@@ -12,10 +17,16 @@ function isActive(record) {
 
 function stampForWrite(existing, team) {
   const now = nowIso();
+  let syncState = 'local';
+  if (shouldQueueSync(team)) {
+    syncState = 'pending';
+  } else if (existing?.syncState === 'revoked') {
+    syncState = 'revoked';
+  }
   return {
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
-    syncState: !team || team.shareMode === 'private' ? 'local' : 'pending',
+    syncState,
   };
 }
 
@@ -53,7 +64,7 @@ async function findHeroStatForPair(table, playerId, heroId) {
   return matches.sort((a, b) => (Date.parse(b.updatedAt) || 0) - (Date.parse(a.updatedAt) || 0))[0];
 }
 
-async function tombstoneRows(table, rows, deletedAt, team) {
+async function tombstoneRows(table, rows, deletedAt, team, scoutDb) {
   const toUpdate = [];
   for (const row of rows) {
     if (!isActive(row)) continue;
@@ -67,6 +78,11 @@ async function tombstoneRows(table, rows, deletedAt, team) {
   }
   if (toUpdate.length > 0) {
     await table.bulkPut(toUpdate);
+    if (scoutDb && shouldQueueSync(team)) {
+      for (const row of toUpdate) {
+        await enqueueOutboxEntry(scoutDb, table.name, row.id, team.id, 'delete', row);
+      }
+    }
   }
 }
 
@@ -129,7 +145,7 @@ export function createRepository(scoutDb = db) {
     },
 
     async updateTeam(teamId, patch = {}) {
-      return scoutDb.transaction('rw', scoutDb.teams, async () => {
+      return scoutDb.transaction('rw', scoutDb.teams, scoutDb.sync_outbox, async () => {
         const existing = await scoutDb.teams.get(teamId);
         if (!existing) throw new Error(`Team "${teamId}" not found.`);
         const nextName = patch.name !== undefined ? String(patch.name).trim() : existing.name;
@@ -151,6 +167,9 @@ export function createRepository(scoutDb = db) {
           syncState: stamp.syncState,
         };
         await scoutDb.teams.put(record);
+        if (shouldQueueSync(record)) {
+          await enqueueOutboxEntry(scoutDb, 'teams', record.id, record.id, 'upsert', record);
+        }
         return record;
       });
     },
@@ -164,6 +183,7 @@ export function createRepository(scoutDb = db) {
         scoutDb.matches,
         scoutDb.match_picks,
         scoutDb.draft_state,
+        scoutDb.sync_outbox,
         async () => {
           const team = await scoutDb.teams.get(teamId);
           if (!team) return null;
@@ -176,6 +196,16 @@ export function createRepository(scoutDb = db) {
             syncState: stamp.syncState,
           };
           await scoutDb.teams.put(updatedTeam);
+          if (shouldQueueSync(team)) {
+            await enqueueOutboxEntry(
+              scoutDb,
+              'teams',
+              updatedTeam.id,
+              updatedTeam.id,
+              'delete',
+              updatedTeam,
+            );
+          }
 
           const [players, heroStats, matches, matchPicks] = await Promise.all([
             scoutDb.players.where('teamId').equals(teamId).toArray(),
@@ -185,10 +215,10 @@ export function createRepository(scoutDb = db) {
           ]);
 
           await Promise.all([
-            tombstoneRows(scoutDb.players, players, deletedAt, team),
-            tombstoneRows(scoutDb.hero_stats, heroStats, deletedAt, team),
-            tombstoneRows(scoutDb.matches, matches, deletedAt, team),
-            tombstoneRows(scoutDb.match_picks, matchPicks, deletedAt, team),
+            tombstoneRows(scoutDb.players, players, deletedAt, team, scoutDb),
+            tombstoneRows(scoutDb.hero_stats, heroStats, deletedAt, team, scoutDb),
+            tombstoneRows(scoutDb.matches, matches, deletedAt, team, scoutDb),
+            tombstoneRows(scoutDb.match_picks, matchPicks, deletedAt, team, scoutDb),
             scoutDb.draft_state.delete(teamId),
           ]);
 
@@ -201,35 +231,51 @@ export function createRepository(scoutDb = db) {
       const { id, teamId, ign, lane, totalGamesOverride, notes, sortOrder } = input ?? {};
       const cleanIgn = String(ign ?? '').trim();
       if (!cleanIgn) throw new Error('Player IGN is required.');
-      return scoutDb.transaction('rw', scoutDb.teams, scoutDb.players, async () => {
-        const existing = id ? await scoutDb.players.get(id) : null;
-        const resolvedTeamId = teamId ?? existing?.teamId;
-        if (!resolvedTeamId) throw new Error('Player teamId is required.');
-        const team = await scoutDb.teams.get(resolvedTeamId);
-        const resolvedLane = lane ?? existing?.lane ?? 'EXP';
-        const stamp = stampForWrite(existing, team);
-        const record = {
-          id: existing?.id ?? id ?? createId(),
-          teamId: resolvedTeamId,
-          ign: cleanIgn,
-          lane: resolvedLane,
-          totalGamesOverride:
-            'totalGamesOverride' in input
-              ? normalizeOptionalInt(totalGamesOverride)
-              : (existing?.totalGamesOverride ?? null),
-          notes: notes !== undefined ? String(notes) : (existing?.notes ?? ''),
-          sortOrder:
-            sortOrder !== undefined && sortOrder !== null
-              ? clampNonNegativeInt(sortOrder)
-              : (existing?.sortOrder ?? Math.max(0, LANES.indexOf(resolvedLane))),
-          createdAt: stamp.createdAt,
-          updatedAt: stamp.updatedAt,
-          deletedAt: null,
-          syncState: stamp.syncState,
-        };
-        await scoutDb.players.put(record);
-        return record;
-      });
+      return scoutDb.transaction(
+        'rw',
+        scoutDb.teams,
+        scoutDb.players,
+        scoutDb.sync_outbox,
+        async () => {
+          const existing = id ? await scoutDb.players.get(id) : null;
+          const resolvedTeamId = teamId ?? existing?.teamId;
+          if (!resolvedTeamId) throw new Error('Player teamId is required.');
+          const team = await scoutDb.teams.get(resolvedTeamId);
+          const resolvedLane = lane ?? existing?.lane ?? 'EXP';
+          const stamp = stampForWrite(existing, team);
+          const record = {
+            id: existing?.id ?? id ?? createId(),
+            teamId: resolvedTeamId,
+            ign: cleanIgn,
+            lane: resolvedLane,
+            totalGamesOverride:
+              'totalGamesOverride' in input
+                ? normalizeOptionalInt(totalGamesOverride)
+                : (existing?.totalGamesOverride ?? null),
+            notes: notes !== undefined ? String(notes) : (existing?.notes ?? ''),
+            sortOrder:
+              sortOrder !== undefined && sortOrder !== null
+                ? clampNonNegativeInt(sortOrder)
+                : (existing?.sortOrder ?? Math.max(0, LANES.indexOf(resolvedLane))),
+            createdAt: stamp.createdAt,
+            updatedAt: stamp.updatedAt,
+            deletedAt: null,
+            syncState: stamp.syncState,
+          };
+          await scoutDb.players.put(record);
+          if (shouldQueueSync(team)) {
+            await enqueueOutboxEntry(
+              scoutDb,
+              'players',
+              record.id,
+              resolvedTeamId,
+              'upsert',
+              record,
+            );
+          }
+          return record;
+        },
+      );
     },
 
     async softDeletePlayer(playerId) {
@@ -239,6 +285,7 @@ export function createRepository(scoutDb = db) {
         scoutDb.players,
         scoutDb.hero_stats,
         scoutDb.match_picks,
+        scoutDb.sync_outbox,
         async () => {
           const player = await scoutDb.players.get(playerId);
           if (!player) return null;
@@ -252,6 +299,16 @@ export function createRepository(scoutDb = db) {
             syncState: stamp.syncState,
           };
           await scoutDb.players.put(updatedPlayer);
+          if (shouldQueueSync(team)) {
+            await enqueueOutboxEntry(
+              scoutDb,
+              'players',
+              updatedPlayer.id,
+              team.id,
+              'delete',
+              updatedPlayer,
+            );
+          }
 
           const [heroStats, matchPicks] = await Promise.all([
             scoutDb.hero_stats.where('playerId').equals(playerId).toArray(),
@@ -259,8 +316,8 @@ export function createRepository(scoutDb = db) {
           ]);
 
           await Promise.all([
-            tombstoneRows(scoutDb.hero_stats, heroStats, deletedAt, team),
-            tombstoneRows(scoutDb.match_picks, matchPicks, deletedAt, team),
+            tombstoneRows(scoutDb.hero_stats, heroStats, deletedAt, team, scoutDb),
+            tombstoneRows(scoutDb.match_picks, matchPicks, deletedAt, team, scoutDb),
           ]);
 
           return updatedPlayer;
@@ -272,85 +329,112 @@ export function createRepository(scoutDb = db) {
       if (!teamId || !playerId || !heroId) {
         throw new Error('teamId, playerId, and heroId are required.');
       }
-      return scoutDb.transaction('rw', scoutDb.teams, scoutDb.hero_stats, async () => {
-        const [team, existing] = await Promise.all([
-          scoutDb.teams.get(teamId),
-          findHeroStatForPair(scoutDb.hero_stats, playerId, heroId),
-        ]);
-        const reviving = existing != null && !isActive(existing);
-        const counts = sanitizeManualCounts(manualGames, manualWins);
-        const stamp = stampForWrite(existing, team);
-        const record = {
-          id: existing?.id ?? createId(),
-          teamId,
-          playerId,
-          heroId,
-          manualGames: counts.manualGames,
-          manualWins: counts.manualWins,
-          // Reset metadata when reviving a tombstoned row so old notes/tiers don't resurrect.
-          comfortTier: comfortTier !== undefined ? comfortTier : reviving ? null : (existing?.comfortTier ?? null),
-          note: note !== undefined ? String(note) : reviving ? '' : (existing?.note ?? ''),
-          createdAt: stamp.createdAt,
-          updatedAt: stamp.updatedAt,
-          deletedAt: null,
-          syncState: stamp.syncState,
-        };
-        await scoutDb.hero_stats.put(record);
-        return record;
-      });
+      return scoutDb.transaction(
+        'rw',
+        scoutDb.teams,
+        scoutDb.hero_stats,
+        scoutDb.sync_outbox,
+        async () => {
+          const [team, existing] = await Promise.all([
+            scoutDb.teams.get(teamId),
+            findHeroStatForPair(scoutDb.hero_stats, playerId, heroId),
+          ]);
+          const reviving = existing != null && !isActive(existing);
+          const counts = sanitizeManualCounts(manualGames, manualWins);
+          const stamp = stampForWrite(existing, team);
+          const record = {
+            id: existing?.id ?? createId(),
+            teamId,
+            playerId,
+            heroId,
+            manualGames: counts.manualGames,
+            manualWins: counts.manualWins,
+            // Reset metadata when reviving a tombstoned row so old notes/tiers don't resurrect.
+            comfortTier: comfortTier !== undefined ? comfortTier : reviving ? null : (existing?.comfortTier ?? null),
+            note: note !== undefined ? String(note) : reviving ? '' : (existing?.note ?? ''),
+            createdAt: stamp.createdAt,
+            updatedAt: stamp.updatedAt,
+            deletedAt: null,
+            syncState: stamp.syncState,
+          };
+          await scoutDb.hero_stats.put(record);
+          if (shouldQueueSync(team)) {
+            await enqueueOutboxEntry(scoutDb, 'hero_stats', record.id, teamId, 'upsert', record);
+          }
+          return record;
+        },
+      );
     },
 
     async adjustHeroStatDelta(teamId, playerId, heroId, isWin) {
       if (!teamId || !playerId || !heroId) {
         throw new Error('teamId, playerId, and heroId are required.');
       }
-      return scoutDb.transaction('rw', scoutDb.teams, scoutDb.hero_stats, async () => {
-        const [team, existing] = await Promise.all([
-          scoutDb.teams.get(teamId),
-          findHeroStatForPair(scoutDb.hero_stats, playerId, heroId),
-        ]);
-        const activeExisting = isActive(existing) ? existing : null;
-        const stamp = stampForWrite(existing, team);
-        const nextGames = activeExisting ? clampNonNegativeInt(activeExisting.manualGames) + 1 : 1;
-        const nextWins = activeExisting
-          ? Math.min(clampNonNegativeInt(activeExisting.manualWins) + (isWin ? 1 : 0), nextGames)
-          : isWin
-            ? 1
-            : 0;
-        const record = {
-          id: existing?.id ?? createId(),
-          teamId,
-          playerId,
-          heroId,
-          manualGames: nextGames,
-          manualWins: nextWins,
-          comfortTier: activeExisting ? (activeExisting.comfortTier ?? null) : null,
-          note: activeExisting ? (activeExisting.note ?? '') : '',
-          createdAt: stamp.createdAt,
-          updatedAt: stamp.updatedAt,
-          deletedAt: null,
-          syncState: stamp.syncState,
-        };
-        await scoutDb.hero_stats.put(record);
-        return record;
-      });
+      return scoutDb.transaction(
+        'rw',
+        scoutDb.teams,
+        scoutDb.hero_stats,
+        scoutDb.sync_outbox,
+        async () => {
+          const [team, existing] = await Promise.all([
+            scoutDb.teams.get(teamId),
+            findHeroStatForPair(scoutDb.hero_stats, playerId, heroId),
+          ]);
+          const activeExisting = isActive(existing) ? existing : null;
+          const stamp = stampForWrite(existing, team);
+          const nextGames = activeExisting ? clampNonNegativeInt(activeExisting.manualGames) + 1 : 1;
+          const nextWins = activeExisting
+            ? Math.min(clampNonNegativeInt(activeExisting.manualWins) + (isWin ? 1 : 0), nextGames)
+            : isWin
+              ? 1
+              : 0;
+          const record = {
+            id: existing?.id ?? createId(),
+            teamId,
+            playerId,
+            heroId,
+            manualGames: nextGames,
+            manualWins: nextWins,
+            comfortTier: activeExisting ? (activeExisting.comfortTier ?? null) : null,
+            note: activeExisting ? (activeExisting.note ?? '') : '',
+            createdAt: stamp.createdAt,
+            updatedAt: stamp.updatedAt,
+            deletedAt: null,
+            syncState: stamp.syncState,
+          };
+          await scoutDb.hero_stats.put(record);
+          if (shouldQueueSync(team)) {
+            await enqueueOutboxEntry(scoutDb, 'hero_stats', record.id, teamId, 'upsert', record);
+          }
+          return record;
+        },
+      );
     },
 
     async softDeleteHeroStat(statId) {
-      return scoutDb.transaction('rw', scoutDb.teams, scoutDb.hero_stats, async () => {
-        const stat = await scoutDb.hero_stats.get(statId);
-        if (!stat) return null;
-        const team = await scoutDb.teams.get(stat.teamId);
-        const stamp = stampForWrite(stat, team);
-        const updated = {
-          ...stat,
-          deletedAt: nowIso(),
-          updatedAt: stamp.updatedAt,
-          syncState: stamp.syncState,
-        };
-        await scoutDb.hero_stats.put(updated);
-        return updated;
-      });
+      return scoutDb.transaction(
+        'rw',
+        scoutDb.teams,
+        scoutDb.hero_stats,
+        scoutDb.sync_outbox,
+        async () => {
+          const stat = await scoutDb.hero_stats.get(statId);
+          if (!stat) return null;
+          const team = await scoutDb.teams.get(stat.teamId);
+          const stamp = stampForWrite(stat, team);
+          const updated = {
+            ...stat,
+            deletedAt: nowIso(),
+            updatedAt: stamp.updatedAt,
+            syncState: stamp.syncState,
+          };
+          await scoutDb.hero_stats.put(updated);
+          if (shouldQueueSync(team)) {
+            await enqueueOutboxEntry(scoutDb, 'hero_stats', updated.id, team.id, 'delete', updated);
+          }
+          return updated;
+        },
+      );
     },
 
     async saveMatchWithPicks(matchInput, picksInput = []) {
@@ -362,6 +446,7 @@ export function createRepository(scoutDb = db) {
         scoutDb.teams,
         scoutDb.matches,
         scoutDb.match_picks,
+        scoutDb.sync_outbox,
         async () => {
           const existingMatch = matchInput.id ? await scoutDb.matches.get(matchInput.id) : null;
           const matchId = existingMatch?.id ?? matchInput.id ?? createId();
@@ -450,11 +535,19 @@ export function createRepository(scoutDb = db) {
 
           const removedPicks = existingPicks.filter((p) => isActive(p) && !keptIds.has(p.id));
           await scoutDb.matches.put(match);
+          if (shouldQueueSync(team)) {
+            await enqueueOutboxEntry(scoutDb, 'matches', match.id, teamId, 'upsert', match);
+          }
           if (savedPicks.length > 0) {
             await scoutDb.match_picks.bulkPut(savedPicks);
+            if (shouldQueueSync(team)) {
+              for (const pick of savedPicks) {
+                await enqueueOutboxEntry(scoutDb, 'match_picks', pick.id, teamId, 'upsert', pick);
+              }
+            }
           }
           if (removedPicks.length > 0) {
-            await tombstoneRows(scoutDb.match_picks, removedPicks, stamp.updatedAt, team);
+            await tombstoneRows(scoutDb.match_picks, removedPicks, stamp.updatedAt, team, scoutDb);
           }
 
           return { match, picks: savedPicks };
@@ -468,6 +561,7 @@ export function createRepository(scoutDb = db) {
         scoutDb.teams,
         scoutDb.matches,
         scoutDb.match_picks,
+        scoutDb.sync_outbox,
         async () => {
           const match = await scoutDb.matches.get(matchId);
           if (!match) return null;
@@ -481,9 +575,12 @@ export function createRepository(scoutDb = db) {
             syncState: stamp.syncState,
           };
           await scoutDb.matches.put(updatedMatch);
+          if (shouldQueueSync(team)) {
+            await enqueueOutboxEntry(scoutDb, 'matches', updatedMatch.id, team.id, 'delete', updatedMatch);
+          }
 
           const picks = await scoutDb.match_picks.where('matchId').equals(matchId).toArray();
-          await tombstoneRows(scoutDb.match_picks, picks, deletedAt, team);
+          await tombstoneRows(scoutDb.match_picks, picks, deletedAt, team, scoutDb);
 
           return updatedMatch;
         },
