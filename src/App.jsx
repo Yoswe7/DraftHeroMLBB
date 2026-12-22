@@ -4,10 +4,14 @@ import { useEffect, useState } from 'react';
 import { ErrorBoundary } from './components/ErrorBoundary.jsx';
 import { SyncStatusPill } from './components/SyncStatusPill.jsx';
 import { db } from './db/schema.js';
+import { JoinSharePage } from './features/auth/JoinSharePage.jsx';
 import { LiveDraftPage } from './features/draft/LiveDraftPage.jsx';
 import { SettingsPage } from './features/settings/SettingsPage.jsx';
 import { TeamPage } from './features/team/TeamPage.jsx';
 import { TeamsPage } from './features/teams/TeamsPage.jsx';
+import { AuthProvider, useAuth } from './sync/AuthContext.jsx';
+import { isSupabaseConfigured } from './sync/supabaseClient.js';
+import { syncEngine } from './sync/syncEngine.js';
 
 function safeDecode(segment) {
   try {
@@ -26,6 +30,10 @@ function parseHashRoute(hash) {
   if (path === '/settings') {
     return { name: 'settings' };
   }
+  const joinMatch = path.match(/^\/join\/([^/]+)\/?$/);
+  if (joinMatch) {
+    return { name: 'join', token: safeDecode(joinMatch[1]) };
+  }
   const draftMatch = path.match(/^\/teams\/([^/]+)\/draft\/?$/);
   if (draftMatch) {
     return { name: 'draft', teamId: safeDecode(draftMatch[1]) };
@@ -38,12 +46,58 @@ function parseHashRoute(hash) {
 }
 
 function AppShell({ updateAvailable = false, onApplyUpdate }) {
+  const { configured, user, isAnonymous } = useAuth();
   const [route, setRoute] = useState(() => parseHashRoute(window.location.hash));
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator === 'undefined' ? true : navigator.onLine,
   );
+  const [syncActivity, setSyncActivity] = useState('idle');
 
-  const outboxCount = useLiveQuery(() => db.sync_outbox.count(), [], 0);
+  const syncMeta = useLiveQuery(
+    () =>
+      db.transaction('r', db.teams, db.sync_outbox, async () => {
+        const [teams, outbox] = await Promise.all([
+          db.teams.toArray(),
+          db.sync_outbox.toArray(),
+        ]);
+        const activeTeams = teams.filter((t) => t.deletedAt == null);
+        return {
+          outboxCount: outbox.length,
+          hasOutboxError: outbox.some((entry) => Boolean(entry.lastError)),
+          hasCloudTeam: activeTeams.some((t) => t.shareMode && t.shareMode !== 'private'),
+          revokedTeamIds: activeTeams
+            .filter((t) => t.syncState === 'revoked')
+            .map((t) => t.id),
+        };
+      }),
+    [],
+    { outboxCount: 0, hasOutboxError: false, hasCloudTeam: false, revokedTeamIds: [] },
+  );
+
+  const { outboxCount, hasOutboxError, hasCloudTeam, revokedTeamIds } = syncMeta;
+  const supabaseReady = configured && isSupabaseConfigured();
+  const isDraftRoute = route.name === 'draft';
+  const mode = hasCloudTeam || (configured && user && !isAnonymous) ? 'cloud' : 'local';
+  const isCurrentTeamRevoked =
+    route.name === 'team' && revokedTeamIds.includes(route.teamId);
+
+  const isOutboxFlushing =
+    supabaseReady &&
+    !isDraftRoute &&
+    isOnline &&
+    outboxCount > 0 &&
+    !hasOutboxError &&
+    syncActivity !== 'error';
+
+  const syncState = isCurrentTeamRevoked
+    ? 'revoked'
+    : syncActivity === 'syncing' || isOutboxFlushing
+      ? 'syncing'
+      : syncActivity === 'error' || hasOutboxError
+        ? 'error'
+        : mode === 'cloud' && outboxCount === 0
+          ? 'synced'
+          : 'idle';
 
   useEffect(() => {
     const onHashChange = () => setRoute(parseHashRoute(window.location.hash));
@@ -62,6 +116,30 @@ function AppShell({ updateAvailable = false, onApplyUpdate }) {
     };
   }, []);
 
+  // Skip auto-sync during live draft and when Supabase is unconfigured (zero network calls).
+  useEffect(() => {
+    if (!supabaseReady || isDraftRoute) return undefined;
+    return syncEngine.startAutoSync();
+  }, [supabaseReady, isDraftRoute]);
+
+  useEffect(() => {
+    if (!supabaseReady || isDraftRoute || !isOnline || outboxCount === 0) return undefined;
+    let cancelled = false;
+    syncEngine
+      .flushOutbox()
+      .then((result) => {
+        if (cancelled) return;
+        setSyncActivity(result?.failed > 0 ? 'error' : 'synced');
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setSyncActivity('error');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [supabaseReady, isDraftRoute, isOnline, outboxCount]);
+
   function navigate(targetHash) {
     if (window.location.hash !== targetHash) {
       window.location.hash = targetHash;
@@ -70,7 +148,7 @@ function AppShell({ updateAvailable = false, onApplyUpdate }) {
     }
   }
 
-  const showHeader = route.name !== 'draft';
+  const showHeader = !isDraftRoute;
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-slate-100">
@@ -112,7 +190,12 @@ function AppShell({ updateAvailable = false, onApplyUpdate }) {
                 </button>
               ) : null}
 
-              <SyncStatusPill isOnline={isOnline} outboxCount={outboxCount} mode="local" />
+              <SyncStatusPill
+                isOnline={isOnline}
+                outboxCount={outboxCount}
+                mode={mode}
+                syncState={syncState}
+              />
 
               <button
                 type="button"
@@ -145,6 +228,13 @@ function AppShell({ updateAvailable = false, onApplyUpdate }) {
           teamId={route.teamId}
           onBack={() => navigate('#/')}
           onOpenDraft={(id) => navigate(`#/teams/${encodeURIComponent(id)}/draft`)}
+          onSyncStateChange={setSyncActivity}
+        />
+      ) : route.name === 'join' ? (
+        <JoinSharePage
+          token={route.token}
+          onJoined={(teamId) => navigate(`#/teams/${encodeURIComponent(teamId)}`)}
+          onBack={() => navigate('#/')}
         />
       ) : route.name === 'draft' ? (
         <LiveDraftPage
@@ -165,7 +255,9 @@ function AppShell({ updateAvailable = false, onApplyUpdate }) {
 export function App({ updateAvailable = false, onApplyUpdate }) {
   return (
     <ErrorBoundary>
-      <AppShell updateAvailable={updateAvailable} onApplyUpdate={onApplyUpdate} />
+      <AuthProvider>
+        <AppShell updateAvailable={updateAvailable} onApplyUpdate={onApplyUpdate} />
+      </AuthProvider>
     </ErrorBoundary>
   );
 }

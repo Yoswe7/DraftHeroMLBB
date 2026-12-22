@@ -402,7 +402,7 @@ function MatchForm({ team, orderedPlayers, initialMatch, initialPicks, onDone })
   );
 }
 
-export function MatchLogTab({ team, players, matches, matchPicks }) {
+export function MatchLogTab({ team, players, matches, matchPicks, readOnly = false }) {
   const [formState, setFormState] = useState(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [deleteError, setDeleteError] = useState('');
@@ -469,7 +469,7 @@ export function MatchLogTab({ team, players, matches, matchPicks }) {
             Logged picks automatically feed hero win rates and pick rates on the Roster tab.
           </p>
         </div>
-        {!formState ? (
+        {!readOnly && !formState ? (
           <button
             type="button"
             onClick={() => setFormState({ mode: 'create', match: null })}
@@ -483,7 +483,7 @@ export function MatchLogTab({ team, players, matches, matchPicks }) {
 
       {deleteError ? <p className="text-xs font-medium text-loss">{deleteError}</p> : null}
 
-      {formState ? (
+      {!readOnly && formState ? (
         <MatchForm
           key={formState.match?.id ?? 'new'}
           team={team}
@@ -498,9 +498,11 @@ export function MatchLogTab({ team, players, matches, matchPicks }) {
         <div className="rounded-xl border border-dashed border-border-subtle bg-surface p-8 text-center">
           <p className="text-sm font-semibold text-slate-100">No matches logged yet</p>
           <p className="mt-1 text-xs text-muted">
-            Record scrims or VOD reviews to track bans, picks, and win rates over time.
+            {readOnly
+              ? 'No scrims or VOD reviews have been recorded for this team yet.'
+              : 'Record scrims or VOD reviews to track bans, picks, and win rates over time.'}
           </p>
-          {!formState ? (
+          {!readOnly && !formState ? (
             <button
               type="button"
               onClick={() => setFormState({ mode: 'create', match: null })}
@@ -552,46 +554,48 @@ export function MatchLogTab({ team, players, matches, matchPicks }) {
                     </time>
                   </div>
 
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setFormState({ mode: 'edit', match })}
-                      aria-label="Edit match"
-                      className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-border-subtle bg-surface-raised text-muted hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-                    >
-                      <Edit3 aria-hidden="true" className="h-3.5 w-3.5" />
-                    </button>
-
-                    {confirmDeleteId === match.id ? (
-                      <div className="flex items-center gap-1 rounded-lg border border-loss/40 bg-loss/10 px-1.5 py-0.5">
-                        <button
-                          type="button"
-                          disabled={deletingId === match.id}
-                          onClick={() => handleDelete(match.id)}
-                          className="inline-flex min-h-[34px] items-center rounded px-2 text-xs font-semibold text-loss hover:bg-loss/20"
-                        >
-                          Delete
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(null)}
-                          aria-label="Cancel delete match"
-                          className="inline-flex h-[34px] w-[30px] items-center justify-center rounded text-muted hover:text-slate-100"
-                        >
-                          <X aria-hidden="true" className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    ) : (
+                  {!readOnly ? (
+                    <div className="flex items-center gap-1.5">
                       <button
                         type="button"
-                        onClick={() => setConfirmDeleteId(match.id)}
-                        aria-label="Delete match"
-                        className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-border-subtle bg-surface-raised text-muted hover:border-loss/50 hover:text-loss focus:outline-none focus-visible:ring-2 focus-visible:ring-loss/40"
+                        onClick={() => setFormState({ mode: 'edit', match })}
+                        aria-label="Edit match"
+                        className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-border-subtle bg-surface-raised text-muted hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
                       >
-                        <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                        <Edit3 aria-hidden="true" className="h-3.5 w-3.5" />
                       </button>
-                    )}
-                  </div>
+
+                      {confirmDeleteId === match.id ? (
+                        <div className="flex items-center gap-1 rounded-lg border border-loss/40 bg-loss/10 px-1.5 py-0.5">
+                          <button
+                            type="button"
+                            disabled={deletingId === match.id}
+                            onClick={() => handleDelete(match.id)}
+                            className="inline-flex min-h-[34px] items-center rounded px-2 text-xs font-semibold text-loss hover:bg-loss/20"
+                          >
+                            Delete
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(null)}
+                            aria-label="Cancel delete match"
+                            className="inline-flex h-[34px] w-[30px] items-center justify-center rounded text-muted hover:text-slate-100"
+                          >
+                            <X aria-hidden="true" className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(match.id)}
+                          aria-label="Delete match"
+                          className="inline-flex min-h-[38px] min-w-[38px] items-center justify-center rounded-lg border border-border-subtle bg-surface-raised text-muted hover:border-loss/50 hover:text-loss focus:outline-none focus-visible:ring-2 focus-visible:ring-loss/40"
+                        >
+                          <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  ) : null}
                 </div>
 
                 {picks.length > 0 ? (

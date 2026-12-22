@@ -23,6 +23,42 @@ function formatTeamMeta(playerCount, matchCount) {
   return { pLabel, mLabel };
 }
 
+function getTeamBadge(team) {
+  if (team.syncState === 'revoked') {
+    return {
+      label: 'Disconnected',
+      className: 'border-rose-400/35 bg-rose-500/10 text-rose-300',
+      dotClass: 'bg-rose-400',
+    };
+  }
+  switch (team.shareMode) {
+    case 'cloud_private':
+      return {
+        label: 'Cloud',
+        className: 'border-cyan-400/35 bg-cyan-500/10 text-cyan-300',
+        dotClass: 'bg-cyan-400',
+      };
+    case 'link_viewer':
+      return {
+        label: 'Link · View',
+        className: 'border-sky-400/35 bg-sky-500/10 text-sky-300',
+        dotClass: 'bg-sky-400',
+      };
+    case 'link_editor':
+      return {
+        label: 'Link · Edit',
+        className: 'border-emerald-400/35 bg-emerald-500/10 text-emerald-300',
+        dotClass: 'bg-emerald-400',
+      };
+    default:
+      return {
+        label: 'Local',
+        className: 'border-border-subtle bg-canvas text-muted',
+        dotClass: 'bg-slate-400',
+      };
+  }
+}
+
 export function TeamsPage({
   onOpenTeam,
   onOpenDraft,
@@ -465,6 +501,7 @@ export function TeamsPage({
             const pCount = playerCounts?.get(team.id) ?? 0;
             const mCount = matchCounts?.get(team.id) ?? 0;
             const { pLabel, mLabel } = formatTeamMeta(pCount, mCount);
+            const badge = getTeamBadge(team);
             return (
               <article
                 key={team.id}
@@ -489,9 +526,14 @@ export function TeamsPage({
                         {team.region ? (
                           <span className="text-xs text-muted">{team.region}</span>
                         ) : null}
-                        <span className="inline-flex items-center gap-1 rounded-full border border-accent/25 bg-accent/10 px-2 py-0.5 text-[11px] font-medium text-accent">
-                          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-accent" />
-                          Local
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${badge.className}`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`h-1.5 w-1.5 rounded-full ${badge.dotClass}`}
+                          />
+                          {badge.label}
                         </span>
                       </div>
                     </div>

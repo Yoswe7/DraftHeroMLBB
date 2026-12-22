@@ -10,7 +10,7 @@ function formatPct(value) {
   return `${Math.round(value * 100)}%`;
 }
 
-function NotesEditor({ team }) {
+function NotesEditor({ team, readOnly = false }) {
   const [notes, setNotes] = useState(team.notes ?? '');
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState(false);
@@ -41,35 +41,47 @@ function NotesEditor({ team }) {
             Game plan, early rotation habits, objective priorities, and draft tendencies.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          {savedAt && !isDirty ? (
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-win">
-              <Check aria-hidden="true" className="h-3.5 w-3.5" />
-              Saved
-            </span>
-          ) : null}
-          <button
-            type="button"
-            disabled={saving || !isDirty}
-            onClick={handleSave}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-accent px-3.5 text-sm font-semibold text-canvas hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:opacity-45"
-          >
-            <Save aria-hidden="true" className="h-4 w-4" />
-            {saving ? 'Saving...' : 'Save Notes'}
-          </button>
-        </div>
+        {!readOnly ? (
+          <div className="flex items-center gap-2">
+            {savedAt && !isDirty ? (
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-win">
+                <Check aria-hidden="true" className="h-3.5 w-3.5" />
+                Saved
+              </span>
+            ) : null}
+            <button
+              type="button"
+              disabled={saving || !isDirty}
+              onClick={handleSave}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-accent px-3.5 text-sm font-semibold text-canvas hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 disabled:opacity-45"
+            >
+              <Save aria-hidden="true" className="h-4 w-4" />
+              {saving ? 'Saving...' : 'Save Notes'}
+            </button>
+          </div>
+        ) : null}
       </div>
 
-      <textarea
-        rows={6}
-        value={notes}
-        onChange={(e) => {
-          setNotes(e.target.value);
-          setSavedAt(false);
-        }}
-        placeholder={`Example: ${team.name} loves early turtle trades around their Jungler spike. Avoid leaving flex EXP/Roam open on R1/R2...`}
-        className="w-full rounded-lg border border-border-subtle bg-surface-raised px-3.5 py-2.5 text-sm leading-relaxed text-slate-100 placeholder:text-muted/70 focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-      />
+      {readOnly ? (
+        <div className="rounded-lg border border-border-subtle bg-surface-raised/60 px-3.5 py-2.5 text-sm leading-relaxed text-slate-200">
+          {team.notes?.trim() ? (
+            <p className="whitespace-pre-wrap">{team.notes}</p>
+          ) : (
+            <p className="text-xs text-muted">No scouting notes added yet.</p>
+          )}
+        </div>
+      ) : (
+        <textarea
+          rows={6}
+          value={notes}
+          onChange={(e) => {
+            setNotes(e.target.value);
+            setSavedAt(false);
+          }}
+          placeholder={`Example: ${team.name} loves early turtle trades around their Jungler spike. Avoid leaving flex EXP/Roam open on R1/R2...`}
+          className="w-full rounded-lg border border-border-subtle bg-surface-raised px-3.5 py-2.5 text-sm leading-relaxed text-slate-100 placeholder:text-muted/70 focus:border-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+        />
+      )}
       {error ? <p className="text-xs font-medium text-loss">{error}</p> : null}
     </section>
   );
@@ -107,7 +119,15 @@ function BanFrequencyCard({ title, subtitle, items, emptyText }) {
   );
 }
 
-export function NotesBansTab({ team, players, heroStats, matches, matchPicks, summary }) {
+export function NotesBansTab({
+  team,
+  players,
+  heroStats,
+  matches,
+  matchPicks,
+  summary,
+  readOnly = false,
+}) {
   const mustRespect = useMemo(() => {
     const flagged = [];
     for (const player of players) {
@@ -145,7 +165,7 @@ export function NotesBansTab({ team, players, heroStats, matches, matchPicks, su
 
   return (
     <div className="space-y-4">
-      <NotesEditor key={team.id} team={team} />
+      <NotesEditor key={team.id} team={team} readOnly={readOnly} />
 
       <section className="rounded-xl border border-border-subtle bg-surface p-4">
         <h3 className="text-sm font-bold text-slate-100">Must-Respect Heroes</h3>

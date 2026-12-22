@@ -1,10 +1,12 @@
-import { Suspense, lazy, useMemo, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
+  AlertTriangle,
   ArrowLeft,
   BarChart3,
   Check,
   Edit3,
+  Eye,
   FileText,
   History,
   Share2,
@@ -16,6 +18,9 @@ import {
 import { db } from '../../db/schema.js';
 import { repo } from '../../db/repository.js';
 import { computeTeamSummary } from '../../domain/stats.js';
+import { useAuth } from '../../sync/AuthContext.jsx';
+import { isSupabaseConfigured } from '../../sync/supabaseClient.js';
+import { isRevocationError, syncEngine } from '../../sync/syncEngine.js';
 import { RosterTab } from './RosterTab.jsx';
 import { MatchLogTab } from './MatchLogTab.jsx';
 import { NotesBansTab } from './NotesBansTab.jsx';
@@ -31,10 +36,31 @@ const TABS = [
   { id: 'share', label: 'Share', icon: Share2 },
 ];
 
-const EMPTY_DATA = { team: null, players: [], heroStats: [], matches: [], matchPicks: [] };
+const EMPTY_DATA = {
+  team: null,
+  backupTeamName: null,
+  players: [],
+  heroStats: [],
+  matches: [],
+  matchPicks: [],
+};
 
 function isActive(row) {
   return row != null && row.deletedAt == null;
+}
+
+function getTeamModeLabel(team) {
+  if (team.syncState === 'revoked') return 'Disconnected';
+  switch (team.shareMode) {
+    case 'cloud_private':
+      return 'Cloud private';
+    case 'link_viewer':
+      return 'Shared link · View';
+    case 'link_editor':
+      return 'Shared link · Edit';
+    default:
+      return 'Local only';
+  }
 }
 
 function TeamMetaEditor({ team, onClose }) {
@@ -135,16 +161,21 @@ function AnalyticsFallback() {
   );
 }
 
-export function TeamPage({ teamId, onBack, onOpenDraft }) {
+export function TeamPage({ teamId, onBack, onOpenDraft, onSyncStateChange }) {
+  const { user, isAnonymous, loading: authLoading } = useAuth();
   const [activeTab, setActiveTab] = useState('roster');
   const [editingMeta, setEditingMeta] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const [deleting, setDeleting] = useState(false);
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator === 'undefined' ? true : navigator.onLine,
+  );
+  const [remoteRole, setRemoteRole] = useState({ teamId: null, role: null });
 
   const data = useLiveQuery(async () => {
     if (!teamId) {
-      return { team: null, players: [], heroStats: [], matches: [], matchPicks: [] };
+      return EMPTY_DATA;
     }
     const [team, players, heroStats, matches, matchPicks] = await Promise.all([
       db.teams.get(teamId),
@@ -153,8 +184,19 @@ export function TeamPage({ teamId, onBack, onOpenDraft }) {
       db.matches.where('teamId').equals(teamId).toArray(),
       db.match_picks.where('teamId').equals(teamId).toArray(),
     ]);
+    const activeTeam = isActive(team) ? team : null;
+    let backupTeamName = null;
+    if (activeTeam?.syncState === 'revoked') {
+      const targetName = `${activeTeam.name} (Local Backup)`;
+      const allTeams = await db.teams.toArray();
+      const backup = allTeams.find(
+        (t) => isActive(t) && t.shareMode === 'private' && t.name === targetName,
+      );
+      backupTeamName = backup?.name ?? null;
+    }
     return {
-      team: isActive(team) ? team : null,
+      team: activeTeam,
+      backupTeamName,
       players: players.filter(isActive),
       heroStats: heroStats.filter(isActive),
       matches: matches.filter(isActive),
@@ -162,7 +204,93 @@ export function TeamPage({ teamId, onBack, onOpenDraft }) {
     };
   }, [teamId]);
 
-  const { team, players, heroStats, matches, matchPicks } = data ?? EMPTY_DATA;
+  const { team, backupTeamName, players, heroStats, matches, matchPicks } = data ?? EMPTY_DATA;
+
+  const isPrivate = !team?.shareMode || team.shareMode === 'private';
+  const isRevoked = team?.syncState === 'revoked';
+  const isConfigured = isSupabaseConfigured();
+
+  useEffect(() => {
+    const onOnline = () => setIsOnline(true);
+    const onOffline = () => setIsOnline(false);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!teamId || isPrivate || isRevoked || !isConfigured || !isOnline || authLoading) {
+      return undefined;
+    }
+    let cancelled = false;
+    const unsubscribe = syncEngine.subscribeToTeam(teamId);
+
+    async function hydrateSharedTeam() {
+      onSyncStateChange?.('syncing');
+      try {
+        const membership = await syncEngine.getTeamMembership(teamId);
+        if (cancelled) return;
+
+        if (!membership) {
+          const outboxRows = await db.sync_outbox.where('teamId').equals(teamId).toArray();
+          const hasPendingTeamUpsert = outboxRows.some(
+            (entry) =>
+              entry.entityType === 'teams' &&
+              entry.entityId === teamId &&
+              entry.operation === 'upsert',
+          );
+          if (!hasPendingTeamUpsert) {
+            await syncEngine.handleRevocation(teamId);
+            if (!cancelled) onSyncStateChange?.('revoked');
+            return;
+          }
+        } else if (
+          membership.role === 'owner' ||
+          membership.role === 'editor' ||
+          membership.role === 'viewer'
+        ) {
+          setRemoteRole({ teamId, role: membership.role });
+        }
+
+        const pullResult = await syncEngine.pullTeamDelta(teamId);
+        if (cancelled) return;
+        onSyncStateChange?.(pullResult?.revoked ? 'revoked' : 'synced');
+      } catch (err) {
+        if (cancelled) return;
+        if (isRevocationError(err)) {
+          await syncEngine.handleRevocation(teamId);
+          if (!cancelled) onSyncStateChange?.('revoked');
+        } else {
+          onSyncStateChange?.('error');
+        }
+      }
+    }
+
+    hydrateSharedTeam();
+
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+      onSyncStateChange?.((prev) => (prev === 'syncing' ? 'idle' : prev));
+    };
+  }, [teamId, isPrivate, isRevoked, isConfigured, isOnline, authLoading, user?.id, onSyncStateChange]);
+
+  const role = useMemo(() => {
+    if (!team || isPrivate) return 'local';
+    if (isRevoked) return 'viewer';
+    if (remoteRole.teamId === teamId && remoteRole.role) return remoteRole.role;
+    if (user?.id && team.ownerId === user.id) return 'owner';
+    if (isAnonymous) return 'viewer';
+    return 'viewer';
+  }, [team, isPrivate, isRevoked, remoteRole.teamId, remoteRole.role, teamId, user?.id, isAnonymous]);
+
+  const readOnly = role === 'viewer' || isRevoked;
+  const canDeleteTeam = !readOnly && (role === 'local' || role === 'owner');
+  const showMetaEditor = editingMeta && !readOnly;
+  const showConfirmDelete = confirmingDelete && canDeleteTeam;
 
   const summary = useMemo(
     () => computeTeamSummary(players, heroStats, matches, matchPicks),
@@ -226,40 +354,42 @@ export function TeamPage({ teamId, onBack, onOpenDraft }) {
           </button>
 
           <div className="flex items-center gap-2">
-            {!confirmingDelete ? (
-              <button
-                type="button"
-                onClick={() => setConfirmingDelete(true)}
-                aria-label="Delete team"
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3 text-xs font-medium text-muted transition-colors hover:border-loss/50 hover:text-loss focus:outline-none focus-visible:ring-2 focus-visible:ring-loss/50"
-              >
-                <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Delete</span>
-              </button>
-            ) : (
-              <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-loss/40 bg-loss/10 px-2.5 py-1">
-                <span className="text-xs font-medium text-loss">Delete team?</span>
+            {canDeleteTeam ? (
+              !showConfirmDelete ? (
                 <button
                   type="button"
-                  disabled={deleting}
-                  onClick={handleConfirmDelete}
-                  className="inline-flex min-h-[34px] items-center rounded-md bg-loss px-2.5 text-xs font-semibold text-canvas hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-loss/60 disabled:opacity-50"
+                  onClick={() => setConfirmingDelete(true)}
+                  aria-label="Delete team"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-3 text-xs font-medium text-muted transition-colors hover:border-loss/50 hover:text-loss focus:outline-none focus-visible:ring-2 focus-visible:ring-loss/50"
                 >
-                  {deleting ? 'Deleting...' : 'Confirm'}
+                  <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Delete</span>
                 </button>
-                <button
-                  type="button"
-                  disabled={deleting}
-                  onClick={() => {
-                    setConfirmingDelete(false);
-                    setDeleteError('');
-                  }}
-                  className="inline-flex min-h-[34px] items-center rounded-md border border-border-subtle bg-surface px-2.5 text-xs font-medium text-slate-200 hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:opacity-50"
-                >
-                  Cancel
-                </button>
-              </div>
-            )}
+              ) : (
+                <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-loss/40 bg-loss/10 px-2.5 py-1">
+                  <span className="text-xs font-medium text-loss">Delete team?</span>
+                  <button
+                    type="button"
+                    disabled={deleting}
+                    onClick={handleConfirmDelete}
+                    className="inline-flex min-h-[34px] items-center rounded-md bg-loss px-2.5 text-xs font-semibold text-canvas hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-loss/60 disabled:opacity-50"
+                  >
+                    {deleting ? 'Deleting...' : 'Confirm'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={deleting}
+                    onClick={() => {
+                      setConfirmingDelete(false);
+                      setDeleteError('');
+                    }}
+                    className="inline-flex min-h-[34px] items-center rounded-md border border-border-subtle bg-surface px-2.5 text-xs font-medium text-slate-200 hover:bg-white/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )
+            ) : null}
 
             <button
               type="button"
@@ -272,9 +402,33 @@ export function TeamPage({ teamId, onBack, onOpenDraft }) {
           </div>
         </div>
 
+        {isRevoked ? (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-xl border border-rose-400/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-100"
+          >
+            <AlertTriangle aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
+            <div className="space-y-0.5">
+              <p className="font-semibold text-rose-200">
+                Disconnected — access was revoked
+              </p>
+              <p className="text-xs text-rose-100/85">
+                This copy is now read-only so you can still inspect stats and run Live Draft.
+                {backupTeamName ? (
+                  <>
+                    {' '}
+                    Any unsynced edits were saved to{' '}
+                    <strong className="font-semibold text-rose-50">{backupTeamName}</strong>.
+                  </>
+                ) : null}
+              </p>
+            </div>
+          </div>
+        ) : null}
+
         {deleteError ? <p className="text-xs font-medium text-loss">{deleteError}</p> : null}
 
-        {editingMeta ? (
+        {showMetaEditor ? (
           <TeamMetaEditor key={team.id} team={team} onClose={() => setEditingMeta(false)} />
         ) : (
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -293,14 +447,22 @@ export function TeamPage({ teamId, onBack, onOpenDraft }) {
                     {team.region}
                   </span>
                 ) : null}
-                <button
-                  type="button"
-                  onClick={() => setEditingMeta(true)}
-                  aria-label="Edit team details"
-                  className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-                >
-                  <Edit3 aria-hidden="true" className="h-4 w-4" />
-                </button>
+                {role === 'viewer' && !isRevoked ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-sky-400/35 bg-sky-500/10 px-2.5 py-0.5 text-xs font-medium text-sky-300">
+                    <Eye aria-hidden="true" className="h-3 w-3" />
+                    View only
+                  </span>
+                ) : null}
+                {!readOnly ? (
+                  <button
+                    type="button"
+                    onClick={() => setEditingMeta(true)}
+                    aria-label="Edit team details"
+                    className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                  >
+                    <Edit3 aria-hidden="true" className="h-4 w-4" />
+                  </button>
+                ) : null}
               </div>
               <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted tabular-nums">
                 <span>
@@ -318,7 +480,9 @@ export function TeamPage({ teamId, onBack, onOpenDraft }) {
                     <strong className="font-semibold text-loss">{summary.losses}L</strong>
                   </span>
                 ) : null}
-                <span className="text-muted/80">Local only</span>
+                <span className={isRevoked ? 'text-rose-300' : 'text-muted/80'}>
+                  {getTeamModeLabel(team)}
+                </span>
               </div>
             </div>
           </div>
@@ -367,6 +531,7 @@ export function TeamPage({ teamId, onBack, onOpenDraft }) {
             heroStats={heroStats}
             matches={matches}
             matchPicks={matchPicks}
+            readOnly={readOnly}
           />
         ) : null}
 
@@ -376,6 +541,7 @@ export function TeamPage({ teamId, onBack, onOpenDraft }) {
             players={players}
             matches={matches}
             matchPicks={matchPicks}
+            readOnly={readOnly}
           />
         ) : null}
 
@@ -400,10 +566,11 @@ export function TeamPage({ teamId, onBack, onOpenDraft }) {
             matches={matches}
             matchPicks={matchPicks}
             summary={summary}
+            readOnly={readOnly}
           />
         ) : null}
 
-        {activeTab === 'share' ? <ShareTab team={team} /> : null}
+        {activeTab === 'share' ? <ShareTab team={team} role={role} readOnly={readOnly} /> : null}
       </main>
     </div>
   );

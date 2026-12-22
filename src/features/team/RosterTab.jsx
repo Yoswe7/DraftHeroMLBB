@@ -169,7 +169,7 @@ function AddPlayerForm({ teamId, onClose }) {
   );
 }
 
-function HeroRow({ teamId, playerId, entry }) {
+function HeroRow({ teamId, playerId, entry, readOnly = false }) {
   const hero = getHeroDisplay(entry.heroId);
   const comfort = entry.comfortTier ? COMFORT_META[entry.comfortTier] : null;
   const [editing, setEditing] = useState(false);
@@ -241,7 +241,7 @@ function HeroRow({ teamId, playerId, entry }) {
     }
   }
 
-  if (editing) {
+  if (editing && !readOnly) {
     return (
       <form
         onSubmit={handleSaveEdit}
@@ -383,75 +383,77 @@ function HeroRow({ teamId, playerId, entry }) {
           </div>
         </div>
 
-        <div className="flex w-full items-center justify-end gap-1.5 sm:w-auto">
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => handleDelta(true)}
-            aria-label={`Add win on ${hero.name}`}
-            className="inline-flex min-h-[40px] min-w-[48px] items-center justify-center rounded-lg border border-win/40 bg-win/10 px-2.5 text-xs font-bold text-win transition-colors hover:bg-win/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-win/60 disabled:opacity-50"
-          >
-            +1W
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => handleDelta(false)}
-            aria-label={`Add loss on ${hero.name}`}
-            className="inline-flex min-h-[40px] min-w-[48px] items-center justify-center rounded-lg border border-loss/40 bg-loss/10 px-2.5 text-xs font-bold text-loss transition-colors hover:bg-loss/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-loss/60 disabled:opacity-50"
-          >
-            +1L
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={openEdit}
-            aria-label={`Edit ${hero.name} stats`}
-            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-border-subtle bg-surface text-muted hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-          >
-            <Edit3 aria-hidden="true" className="h-3.5 w-3.5" />
-          </button>
-          {entry.statId ? (
-            confirmRemove ? (
-              <div className="flex items-center gap-1 rounded-lg border border-loss/40 bg-loss/10 px-1.5 py-0.5">
+        {!readOnly ? (
+          <div className="flex w-full items-center justify-end gap-1.5 sm:w-auto">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => handleDelta(true)}
+              aria-label={`Add win on ${hero.name}`}
+              className="inline-flex min-h-[40px] min-w-[48px] items-center justify-center rounded-lg border border-win/40 bg-win/10 px-2.5 text-xs font-bold text-win transition-colors hover:bg-win/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-win/60 disabled:opacity-50"
+            >
+              +1W
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => handleDelta(false)}
+              aria-label={`Add loss on ${hero.name}`}
+              className="inline-flex min-h-[40px] min-w-[48px] items-center justify-center rounded-lg border border-loss/40 bg-loss/10 px-2.5 text-xs font-bold text-loss transition-colors hover:bg-loss/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-loss/60 disabled:opacity-50"
+            >
+              +1L
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={openEdit}
+              aria-label={`Edit ${hero.name} stats`}
+              className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-border-subtle bg-surface text-muted hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            >
+              <Edit3 aria-hidden="true" className="h-3.5 w-3.5" />
+            </button>
+            {entry.statId ? (
+              confirmRemove ? (
+                <div className="flex items-center gap-1 rounded-lg border border-loss/40 bg-loss/10 px-1.5 py-0.5">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={handleRemove}
+                    className="inline-flex min-h-[34px] items-center rounded px-2 text-xs font-semibold text-loss hover:bg-loss/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-loss/50"
+                  >
+                    Remove
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setConfirmRemove(false)}
+                    aria-label="Cancel remove"
+                    className="inline-flex h-[34px] w-[30px] items-center justify-center rounded text-muted hover:text-slate-100"
+                  >
+                    <X aria-hidden="true" className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ) : (
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={handleRemove}
-                  className="inline-flex min-h-[34px] items-center rounded px-2 text-xs font-semibold text-loss hover:bg-loss/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-loss/50"
+                  onClick={() => setConfirmRemove(true)}
+                  aria-label={`Remove ${hero.name} manual stats`}
+                  className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-border-subtle bg-surface text-muted hover:border-loss/50 hover:text-loss focus:outline-none focus-visible:ring-2 focus-visible:ring-loss/40"
                 >
-                  Remove
+                  <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                 </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => setConfirmRemove(false)}
-                  aria-label="Cancel remove"
-                  className="inline-flex h-[34px] w-[30px] items-center justify-center rounded text-muted hover:text-slate-100"
-                >
-                  <X aria-hidden="true" className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => setConfirmRemove(true)}
-                aria-label={`Remove ${hero.name} manual stats`}
-                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-border-subtle bg-surface text-muted hover:border-loss/50 hover:text-loss focus:outline-none focus-visible:ring-2 focus-visible:ring-loss/40"
-              >
-                <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
-              </button>
-            )
-          ) : null}
-        </div>
+              )
+            ) : null}
+          </div>
+        ) : null}
       </div>
       {rowError ? <p className="mt-1.5 text-xs font-medium text-loss">{rowError}</p> : null}
     </div>
   );
 }
 
-function PlayerCard({ teamId, player, heroStats, matches, matchPicks }) {
+function PlayerCard({ teamId, player, heroStats, matches, matchPicks, readOnly = false }) {
   const pool = useMemo(
     () => computePlayerHeroPool(player, heroStats, matches, matchPicks),
     [player, heroStats, matches, matchPicks],
@@ -558,7 +560,7 @@ function PlayerCard({ teamId, player, heroStats, matches, matchPicks }) {
   return (
     <section className="overflow-hidden rounded-xl border border-border-subtle bg-surface">
       <div className="flex flex-col gap-3 p-3.5 sm:p-4">
-        {editingPlayer ? (
+        {editingPlayer && !readOnly ? (
           <form onSubmit={handleSavePlayer} className="space-y-3">
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
               <label className="flex flex-col gap-1 sm:col-span-4">
@@ -655,61 +657,63 @@ function PlayerCard({ teamId, player, heroStats, matches, matchPicks }) {
               {player.notes ? <p className="mt-1 text-xs text-muted">{player.notes}</p> : null}
             </div>
 
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setAddingHero((prev) => !prev);
-                  setError('');
-                }}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-accent/40 bg-accent/10 px-3 text-xs font-semibold text-accent transition-colors hover:bg-accent/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
-              >
-                <Plus aria-hidden="true" className="h-3.5 w-3.5" />
-                Add Hero
-              </button>
-              <button
-                type="button"
-                onClick={openPlayerEdit}
-                aria-label={`Edit ${player.ign}`}
-                className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-border-subtle bg-surface-raised text-muted hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-              >
-                <Edit3 aria-hidden="true" className="h-4 w-4" />
-              </button>
-              {confirmDeletePlayer ? (
-                <div className="flex items-center gap-1 rounded-lg border border-loss/40 bg-loss/10 px-1.5 py-0.5">
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={handleDeletePlayer}
-                    className="inline-flex min-h-[34px] items-center rounded px-2 text-xs font-semibold text-loss hover:bg-loss/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-loss/50"
-                  >
-                    Delete
-                  </button>
-                  <button
-                    type="button"
-                    disabled={saving}
-                    onClick={() => setConfirmDeletePlayer(false)}
-                    aria-label="Cancel delete player"
-                    className="inline-flex h-[34px] w-[30px] items-center justify-center rounded text-muted hover:text-slate-100"
-                  >
-                    <X aria-hidden="true" className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              ) : (
+            {!readOnly ? (
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => setConfirmDeletePlayer(true)}
-                  aria-label={`Delete ${player.ign}`}
-                  className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-border-subtle bg-surface-raised text-muted hover:border-loss/50 hover:text-loss focus:outline-none focus-visible:ring-2 focus-visible:ring-loss/40"
+                  onClick={() => {
+                    setAddingHero((prev) => !prev);
+                    setError('');
+                  }}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-accent/40 bg-accent/10 px-3 text-xs font-semibold text-accent transition-colors hover:bg-accent/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
                 >
-                  <Trash2 aria-hidden="true" className="h-4 w-4" />
+                  <Plus aria-hidden="true" className="h-3.5 w-3.5" />
+                  Add Hero
                 </button>
-              )}
-            </div>
+                <button
+                  type="button"
+                  onClick={openPlayerEdit}
+                  aria-label={`Edit ${player.ign}`}
+                  className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-border-subtle bg-surface-raised text-muted hover:text-slate-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+                >
+                  <Edit3 aria-hidden="true" className="h-4 w-4" />
+                </button>
+                {confirmDeletePlayer ? (
+                  <div className="flex items-center gap-1 rounded-lg border border-loss/40 bg-loss/10 px-1.5 py-0.5">
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={handleDeletePlayer}
+                      className="inline-flex min-h-[34px] items-center rounded px-2 text-xs font-semibold text-loss hover:bg-loss/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-loss/50"
+                    >
+                      Delete
+                    </button>
+                    <button
+                      type="button"
+                      disabled={saving}
+                      onClick={() => setConfirmDeletePlayer(false)}
+                      aria-label="Cancel delete player"
+                      className="inline-flex h-[34px] w-[30px] items-center justify-center rounded text-muted hover:text-slate-100"
+                    >
+                      <X aria-hidden="true" className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeletePlayer(true)}
+                    aria-label={`Delete ${player.ign}`}
+                    className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg border border-border-subtle bg-surface-raised text-muted hover:border-loss/50 hover:text-loss focus:outline-none focus-visible:ring-2 focus-visible:ring-loss/40"
+                  >
+                    <Trash2 aria-hidden="true" className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            ) : null}
           </div>
         )}
 
-        {addingHero ? (
+        {addingHero && !readOnly ? (
           <form
             onSubmit={handleAddHero}
             className="space-y-3 rounded-lg border border-border-subtle bg-surface-raised p-3"
@@ -814,13 +818,25 @@ function PlayerCard({ teamId, player, heroStats, matches, matchPicks }) {
 
       {pool.heroes.length === 0 ? (
         <div className="border-t border-border-subtle px-4 py-4 text-xs text-muted">
-          No heroes tracked yet. Tap <strong className="text-slate-200">+ Add Hero</strong> to enter
-          baseline stats or log matches on the Matches tab.
+          {readOnly ? (
+            'No heroes tracked yet.'
+          ) : (
+            <>
+              No heroes tracked yet. Tap <strong className="text-slate-200">+ Add Hero</strong> to
+              enter baseline stats or log matches on the Matches tab.
+            </>
+          )}
         </div>
       ) : (
         <div>
           {pool.heroes.map((entry) => (
-            <HeroRow key={entry.heroId} teamId={teamId} playerId={player.id} entry={entry} />
+            <HeroRow
+              key={entry.heroId}
+              teamId={teamId}
+              playerId={player.id}
+              entry={entry}
+              readOnly={readOnly}
+            />
           ))}
         </div>
       )}
@@ -828,7 +844,14 @@ function PlayerCard({ teamId, player, heroStats, matches, matchPicks }) {
   );
 }
 
-export function RosterTab({ team, players, heroStats, matches, matchPicks }) {
+export function RosterTab({
+  team,
+  players,
+  heroStats,
+  matches,
+  matchPicks,
+  readOnly = false,
+}) {
   const [showAddPlayer, setShowAddPlayer] = useState(false);
 
   const orderedPlayers = useMemo(() => {
@@ -849,10 +872,12 @@ export function RosterTab({ team, players, heroStats, matches, matchPicks }) {
         <div>
           <h2 className="text-base font-bold text-slate-100">Enemy Roster & Hero Pools</h2>
           <p className="text-xs text-muted">
-            Combine baseline manual counts with logged matches. Use +1W / +1L for quick updates.
+            {readOnly
+              ? 'Read-only hero pools combining baseline counts with logged matches.'
+              : 'Combine baseline manual counts with logged matches. Use +1W / +1L for quick updates.'}
           </p>
         </div>
-        {!showAddPlayer ? (
+        {!readOnly && !showAddPlayer ? (
           <button
             type="button"
             onClick={() => setShowAddPlayer(true)}
@@ -864,13 +889,13 @@ export function RosterTab({ team, players, heroStats, matches, matchPicks }) {
         ) : null}
       </div>
 
-      {showAddPlayer ? (
+      {!readOnly && showAddPlayer ? (
         <AddPlayerForm teamId={team.id} onClose={() => setShowAddPlayer(false)} />
       ) : null}
 
       {orderedPlayers.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border-subtle bg-surface p-8 text-center">
-          <UsersEmpty onAdd={() => setShowAddPlayer(true)} />
+          <UsersEmpty readOnly={readOnly} onAdd={() => setShowAddPlayer(true)} />
         </div>
       ) : (
         <div className="space-y-4">
@@ -882,6 +907,7 @@ export function RosterTab({ team, players, heroStats, matches, matchPicks }) {
               heroStats={heroStats}
               matches={matches}
               matchPicks={matchPicks}
+              readOnly={readOnly}
             />
           ))}
         </div>
@@ -890,22 +916,25 @@ export function RosterTab({ team, players, heroStats, matches, matchPicks }) {
   );
 }
 
-function UsersEmpty({ onAdd }) {
+function UsersEmpty({ onAdd, readOnly = false }) {
   return (
     <div className="mx-auto max-w-sm space-y-3">
       <p className="text-sm font-semibold text-slate-100">No players on this roster yet</p>
       <p className="text-xs text-muted">
-        Add the enemy EXP, Jungle, Mid, Gold, Roam, or Sub players to track their signature heroes and
-        pick rates.
+        {readOnly
+          ? 'No players have been added to this scouting board yet.'
+          : 'Add the enemy EXP, Jungle, Mid, Gold, Roam, or Sub players to track their signature heroes and pick rates.'}
       </p>
-      <button
-        type="button"
-        onClick={onAdd}
-        className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-semibold text-canvas hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
-      >
-        <UserPlus aria-hidden="true" className="h-4 w-4" />
-        Add first player
-      </button>
+      {!readOnly ? (
+        <button
+          type="button"
+          onClick={onAdd}
+          className="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-semibold text-canvas hover:brightness-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+        >
+          <UserPlus aria-hidden="true" className="h-4 w-4" />
+          Add first player
+        </button>
+      ) : null}
     </div>
   );
 }
