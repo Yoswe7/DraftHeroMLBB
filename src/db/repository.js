@@ -1,4 +1,5 @@
 import { buildBackupPayload, validateBackupPayload } from '../domain/backup.js';
+import { deriveDraftSets } from '../domain/draftPredictor.js';
 import { LANES, clampNonNegativeInt, createId, nowIso } from '../domain/types.js';
 import { enqueueOutboxEntry } from '../sync/syncEngine.js';
 import { db } from './schema.js';
@@ -599,9 +600,31 @@ export function createRepository(scoutDb = db) {
       return toggleDraftBucket(teamId, heroId, 'enemyPickedHeroIds');
     },
 
-    async resetDraftState(teamId) {
+    async saveTournamentDraft(teamId, tournament) {
+      if (!teamId) throw new Error('teamId is required to save tournament draft.');
+      const sets = deriveDraftSets(tournament);
       const next = {
         teamId,
+        tournament,
+        bannedHeroIds: sets.bannedHeroIds,
+        ourPickedHeroIds: sets.ourPickedHeroIds,
+        enemyPickedHeroIds: sets.enemyPickedHeroIds,
+        updatedAt: nowIso(),
+      };
+      await scoutDb.draft_state.put(next);
+      return next;
+    },
+
+    async resetDraftState(teamId, enemySide = 'red') {
+      const next = {
+        teamId,
+        tournament: {
+          enemySide: enemySide === 'blue' ? 'blue' : 'red',
+          blueBans: [null, null, null, null, null],
+          redBans: [null, null, null, null, null],
+          bluePicks: [null, null, null, null, null],
+          redPicks: [null, null, null, null, null],
+        },
         bannedHeroIds: [],
         ourPickedHeroIds: [],
         enemyPickedHeroIds: [],
