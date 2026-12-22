@@ -208,9 +208,10 @@ export function createSyncEngine({
   async function runFlushOutbox() {
     if (!supabase) return { pushed: 0, failed: 0, skipped: 0 };
 
-    const [entries, teams] = await Promise.all([
+    const [entries, teams, cursors] = await Promise.all([
       scoutDb.sync_outbox.toArray(),
       scoutDb.teams.toArray(),
+      scoutDb.sync_cursors.toArray(),
     ]);
     if (entries.length === 0) {
       await emitStatus('idle');
@@ -222,6 +223,7 @@ export function createSyncEngine({
     const revokedTeams = new Set(
       teams.filter((team) => team.syncState === 'revoked').map((team) => team.id),
     );
+    const syncedTeamIds = new Set(cursors.map((cursor) => cursor.teamId));
     const ordered = [...entries].sort((a, b) => {
       const orderDiff = (ORDER_INDEX[a.entityType] ?? 99) - (ORDER_INDEX[b.entityType] ?? 99);
       if (orderDiff !== 0) return orderDiff;
@@ -245,12 +247,29 @@ export function createSyncEngine({
       }
 
       const remoteRow = toRemoteRow(entry.entityType, entry.payload);
+      // Avoid overwriting owner/share columns on routine edits to already-synced teams.
+      const isPartialTeamUpdate =
+        entry.entityType === 'teams' &&
+        entry.operation === 'upsert' &&
+        syncedTeamIds.has(entry.teamId);
+
+      let serverUpdatedAt = null;
       let error = null;
       try {
-        const response = await supabase
-          .from(entry.entityType)
-          .upsert(remoteRow, { onConflict: 'id' });
+        const writeQuery = isPartialTeamUpdate
+          ? supabase
+              .from('teams')
+              .update({
+                name: remoteRow.name,
+                tag: remoteRow.tag,
+                region: remoteRow.region,
+                notes: remoteRow.notes,
+              })
+              .eq('id', entry.entityId)
+          : supabase.from(entry.entityType).upsert(remoteRow, { onConflict: 'id' });
+        const response = await writeQuery.select('updated_at').maybeSingle();
         error = response?.error ?? null;
+        serverUpdatedAt = response?.data?.updated_at ?? null;
       } catch (thrown) {
         error = thrown;
       }
@@ -290,7 +309,11 @@ export function createSyncEngine({
             localRow.syncState === 'pending' &&
             localRow.updatedAt === entry.payload?.updatedAt
           ) {
-            await scoutDb.table(entry.entityType).put({ ...localRow, syncState: 'synced' });
+            await scoutDb.table(entry.entityType).put({
+              ...localRow,
+              updatedAt: serverUpdatedAt ?? localRow.updatedAt,
+              syncState: 'synced',
+            });
           }
         },
       );
@@ -343,6 +366,16 @@ export function createSyncEngine({
 
       const rows = Array.isArray(data) ? data : data ? [data] : [];
       if (tableName === 'teams' && !cursor && rows.length === 0) {
+        const pendingEntries = await scoutDb.sync_outbox.where('teamId').equals(teamId).toArray();
+        const hasPendingTeamUpsert = pendingEntries.some(
+          (entry) =>
+            entry.entityType === 'teams' &&
+            entry.entityId === teamId &&
+            entry.operation === 'upsert',
+        );
+        if (hasPendingTeamUpsert) {
+          return { pulled: 0, cursor, revoked: false };
+        }
         await handleRevocation(teamId);
         return { pulled: 0, cursor, revoked: true };
       }
@@ -556,7 +589,7 @@ export function createSyncEngine({
           shareToken: mapped.shareToken !== undefined ? mapped.shareToken : localTeam.shareToken,
           shareTokenVersion: mapped.shareTokenVersion ?? localTeam.shareTokenVersion,
           updatedAt: mapped.updatedAt ?? localTeam.updatedAt,
-          syncState: 'synced',
+          syncState: localTeam.syncState === 'pending' ? 'pending' : 'synced',
         });
       }
     }

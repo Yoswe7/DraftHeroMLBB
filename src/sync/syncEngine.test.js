@@ -23,8 +23,29 @@ afterEach(async () => {
   await testDb.delete();
 });
 
-function createMockSupabase({ upsertImpl, selectImpl } = {}) {
-  const calls = { upserts: [], selects: [] };
+function createMockSupabase({ upsertImpl, updateImpl, selectImpl } = {}) {
+  const calls = { upserts: [], updates: [], selects: [] };
+
+  function makeWriteResult(getResult) {
+    const promise = Promise.resolve(getResult());
+    const builder = {
+      select() {
+        return {
+          maybeSingle() {
+            return promise.then((res) => {
+              if (res?.error) return { data: null, error: res.error };
+              const row = Array.isArray(res?.data) ? res.data[0] ?? null : res?.data ?? null;
+              return { data: row, error: null };
+            });
+          },
+        };
+      },
+      then(resolve, reject) {
+        return promise.then(resolve, reject);
+      },
+    };
+    return builder;
+  }
 
   return {
     calls,
@@ -32,8 +53,34 @@ function createMockSupabase({ upsertImpl, selectImpl } = {}) {
       return {
         upsert(row, opts) {
           calls.upserts.push({ table, row, opts });
-          if (upsertImpl) return Promise.resolve(upsertImpl(table, row, opts));
-          return Promise.resolve({ data: [row], error: null });
+          return makeWriteResult(() =>
+            upsertImpl ? upsertImpl(table, row, opts) : { data: [row], error: null },
+          );
+        },
+        update(patch) {
+          const filters = {};
+          const builder = {
+            eq(col, val) {
+              filters[`eq:${col}`] = val;
+              return builder;
+            },
+            select() {
+              return {
+                maybeSingle() {
+                  calls.updates.push({ table, patch, filters });
+                  const res = updateImpl
+                    ? updateImpl(table, patch, filters)
+                    : { data: patch, error: null };
+                  return Promise.resolve(res).then((out) => {
+                    if (out?.error) return { data: null, error: out.error };
+                    const row = Array.isArray(out?.data) ? out.data[0] ?? null : out?.data ?? null;
+                    return { data: row, error: null };
+                  });
+                },
+              };
+            },
+          };
+          return builder;
         },
         select(columns) {
           const filters = {};
@@ -520,5 +567,119 @@ describe('handleRevocation & promoteTeamToCloud', () => {
 
     const activeEntry = outbox.find((e) => e.entityId === activeStat.id);
     expect(activeEntry.operation).toBe('upsert');
+  });
+
+  it('does not falsely revoke a newly promoted team before its initial upsert flushes', async () => {
+    const team = await repo.createTeam({ name: 'Fresh Cloud Team' });
+    await repo.savePlayer({ teamId: team.id, ign: 'Yawi', lane: 'Roam' });
+
+    const onRevoked = vi.fn();
+    const mockSupabase = createMockSupabase({
+      selectImpl: () => ({ data: [], error: null }),
+    });
+    const engine = createSyncEngine({ scoutDb: testDb, supabase: mockSupabase, onRevoked });
+
+    await engine.promoteTeamToCloud(team.id, 'owner-1', 'cloud_private');
+    const res = await engine.pullTeamDelta(team.id);
+
+    expect(res).toEqual({ pulled: 0, cursor: null, revoked: false });
+    expect(onRevoked).not.toHaveBeenCalled();
+    expect((await testDb.teams.get(team.id)).syncState).toBe('pending');
+    expect(await testDb.sync_outbox.where('teamId').equals(team.id).count()).toBe(2);
+  });
+
+  it('persists server-assigned updated_at after flush so fast client clocks do not drop newer remote edits', async () => {
+    const team = await repo.createTeam({ name: 'Clock Test' });
+    await repo.updateTeam(team.id, { shareMode: 'cloud_private' });
+    const player = await repo.savePlayer({ teamId: team.id, ign: 'FastClock', lane: 'Mid' });
+
+    // Simulate a client clock 1 hour ahead of the server
+    const fastClientTs = '2026-12-22T15:00:00.000Z';
+    const serverTs = '2026-12-22T14:00:00.000Z';
+    const newerRemoteTs = '2026-12-22T14:05:00.000Z';
+
+    await testDb.players.put({ ...player, updatedAt: fastClientTs, syncState: 'pending' });
+    const [playerOutbox] = await testDb.sync_outbox.where('entityId').equals(player.id).toArray();
+    await testDb.sync_outbox.put({
+      ...playerOutbox,
+      payload: { ...playerOutbox.payload, updatedAt: fastClientTs },
+    });
+
+    const mockSupabase = createMockSupabase({
+      upsertImpl: (table) => ({
+        data: table === 'players' ? { updated_at: serverTs } : { updated_at: serverTs },
+        error: null,
+      }),
+      selectImpl(table) {
+        if (table === 'players') {
+          return {
+            error: null,
+            data: [
+              {
+                id: player.id,
+                team_id: team.id,
+                ign: 'UpdatedOnOtherDevice',
+                lane: 'Mid',
+                total_games_override: null,
+                notes: '',
+                sort_order: 2,
+                created_at: player.createdAt,
+                updated_at: newerRemoteTs,
+                deleted_at: null,
+              },
+            ],
+          };
+        }
+        return { data: [], error: null };
+      },
+    });
+
+    const engine = createSyncEngine({ scoutDb: testDb, supabase: mockSupabase });
+    await engine.flushOutbox();
+
+    const afterFlush = await testDb.players.get(player.id);
+    expect(afterFlush.syncState).toBe('synced');
+    expect(afterFlush.updatedAt).toBe(serverTs);
+
+    await testDb.sync_cursors.put({ teamId: team.id, lastPulledAt: serverTs });
+    const pullRes = await engine.pullTeamDelta(team.id);
+    expect(pullRes.pulled).toBe(1);
+    expect((await testDb.players.get(player.id)).ign).toBe('UpdatedOnOtherDevice');
+  });
+
+  it('uses partial metadata update on already-synced teams so owner/share columns are not overwritten', async () => {
+    const team = await repo.createTeam({ name: 'Shared Squad', tag: 'SHD', region: 'PH' });
+    await testDb.teams.put({
+      ...team,
+      ownerId: 'owner-1',
+      shareMode: 'link_editor',
+      shareToken: 'stale-local-token',
+      shareTokenVersion: 1,
+      syncState: 'synced',
+    });
+    await testDb.sync_cursors.put({ teamId: team.id, lastPulledAt: '2026-12-22T12:00:00.000Z' });
+
+    await repo.updateTeam(team.id, { notes: 'Updated scrim note' });
+
+    const mockSupabase = createMockSupabase({
+      updateImpl: () => ({ data: { updated_at: '2026-12-22T12:05:00.000Z' }, error: null }),
+    });
+    const engine = createSyncEngine({ scoutDb: testDb, supabase: mockSupabase });
+    const res = await engine.flushOutbox();
+
+    expect(res).toEqual({ pushed: 1, failed: 0, skipped: 0 });
+    expect(mockSupabase.calls.upserts).toHaveLength(0);
+    expect(mockSupabase.calls.updates).toHaveLength(1);
+    expect(mockSupabase.calls.updates[0].table).toBe('teams');
+    expect(mockSupabase.calls.updates[0].filters).toEqual({ 'eq:id': team.id });
+    expect(mockSupabase.calls.updates[0].patch).toEqual({
+      name: 'Shared Squad',
+      tag: 'SHD',
+      region: 'PH',
+      notes: 'Updated scrim note',
+    });
+    expect(mockSupabase.calls.updates[0].patch).not.toHaveProperty('share_token');
+    expect(mockSupabase.calls.updates[0].patch).not.toHaveProperty('share_mode');
+    expect(mockSupabase.calls.updates[0].patch).not.toHaveProperty('owner_id');
   });
 });
