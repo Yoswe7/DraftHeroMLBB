@@ -196,7 +196,6 @@ function SidePickWing({
   draft,
   isEnemy,
   isActiveSide,
-  activeType,
   enemyTeamName,
   activeStepId,
   onSelectStep,
@@ -1056,7 +1055,6 @@ export function LiveDraftPage({ teamId, onBack }) {
             draft={draft}
             isEnemy={draft.enemySide === 'blue'}
             isActiveSide={activeStep?.side === 'blue'}
-            activeType={activeStep?.type}
             enemyTeamName={data.team.tag || data.team.name}
             activeStepId={activeStep?.id ?? null}
             onSelectStep={(step) => setSelectedStepId(step.id)}
@@ -1233,7 +1231,6 @@ export function LiveDraftPage({ teamId, onBack }) {
             draft={draft}
             isEnemy={draft.enemySide === 'red'}
             isActiveSide={activeStep?.side === 'red'}
-            activeType={activeStep?.type}
             enemyTeamName={data.team.tag || data.team.name}
             activeStepId={activeStep?.id ?? null}
             onSelectStep={(step) => setSelectedStepId(step.id)}
