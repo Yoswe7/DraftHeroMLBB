@@ -150,13 +150,6 @@ function findStep(side, type, index) {
   return DRAFT_STEPS.find((s) => s.side === side && s.type === type && s.index === index) ?? null;
 }
 
-function getTurnBanner(step, enemySide) {
-  if (!step) return 'Draft Complete';
-  const sideName = step.side === enemySide ? 'Enemy Team' : 'Ally Team';
-  const action = step.type === 'ban' ? 'Ban' : 'Pick';
-  return step.side === 'blue' ? `<<< ${sideName} ${action}` : `${sideName} ${action} >>>`;
-}
-
 function getShortTurnLabel(step, enemySide) {
   if (!step) return 'Complete';
   const sideLabel = step.side === enemySide ? 'Enemy' : 'Ally';
@@ -202,6 +195,8 @@ function SidePickWing({
   side,
   draft,
   isEnemy,
+  isActiveSide,
+  activeType,
   enemyTeamName,
   activeStepId,
   onSelectStep,
@@ -218,20 +213,55 @@ function SidePickWing({
   return (
     <section
       aria-label={`${side === 'blue' ? 'Blue' : 'Red'} side picks`}
-      className={`flex flex-col px-2 py-2 lg:py-3 ${
+      className={`relative flex flex-col overflow-hidden px-2 py-2 lg:py-3 ${
         side === 'blue'
-          ? 'bg-gradient-to-r from-blue-950/55 via-blue-950/20 to-transparent lg:pl-0 lg:pr-2'
-          : 'bg-gradient-to-l from-red-950/55 via-red-950/20 to-transparent lg:pr-0 lg:pl-2'
+          ? 'bg-gradient-to-r from-blue-950/60 via-blue-950/25 to-transparent lg:pl-0 lg:pr-2'
+          : 'bg-gradient-to-l from-red-950/60 via-red-950/25 to-transparent lg:pr-0 lg:pl-2'
       }`}
     >
+      {isActiveSide ? (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-0.5 overflow-hidden bg-white/5">
+          <div
+            className={`h-full w-1/2 animate-active-sweep ${
+              isEnemy
+                ? 'bg-gradient-to-r from-transparent via-amber-400 to-transparent'
+                : side === 'blue'
+                  ? 'bg-gradient-to-r from-transparent via-blue-400 to-transparent'
+                  : 'bg-gradient-to-r from-transparent via-red-400 to-transparent'
+            }`}
+          />
+        </div>
+      ) : null}
+
       <div className={`mb-2 flex items-center justify-between gap-2 px-2 ${side === 'blue' ? 'lg:pl-3' : 'lg:pr-3'}`}>
-        <span
-          className={`font-display text-xs font-bold uppercase tracking-wider ${
-            side === 'blue' ? 'text-blue-300' : 'text-red-300'
-          }`}
-        >
-          {side === 'blue' ? 'Blue Side' : 'Red Side'}
-        </span>
+        <div className="flex items-center gap-1.5">
+          <span
+            className={`font-display text-xs font-bold uppercase tracking-wider ${
+              side === 'blue' ? 'text-blue-300' : 'text-red-300'
+            }`}
+          >
+            {side === 'blue' ? 'Blue Side' : 'Red Side'}
+          </span>
+          {isActiveSide ? (
+            <span
+              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider animate-turn-beacon ${
+                isEnemy
+                  ? 'bg-amber-400/20 text-amber-200'
+                  : side === 'blue'
+                    ? 'bg-blue-400/20 text-blue-200'
+                    : 'bg-red-400/20 text-red-200'
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`h-1.5 w-1.5 rounded-full ${
+                  isEnemy ? 'bg-amber-400' : side === 'blue' ? 'bg-blue-400' : 'bg-red-400'
+                }`}
+              />
+              {activeType === 'ban' ? 'Banning' : 'Picking'}
+            </span>
+          ) : null}
+        </div>
         <span
           className={`truncate rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
             isEnemy
@@ -751,10 +781,10 @@ export function LiveDraftPage({ teamId, onBack }) {
 
   return (
     <div
-      className="min-h-screen bg-canvas pb-10 pb-safe"
+      className="min-h-screen bg-canvas bg-cover bg-center bg-fixed pb-10 pb-safe"
       style={{
         backgroundImage:
-          'radial-gradient(circle at 8% 28%, rgba(59, 130, 246, 0.16), transparent 34%), radial-gradient(circle at 50% 10%, rgba(229, 169, 60, 0.10), transparent 32%), radial-gradient(circle at 92% 28%, rgba(239, 68, 68, 0.16), transparent 34%)',
+          "linear-gradient(180deg, rgba(9, 9, 11, 0.48) 0%, rgba(9, 9, 11, 0.62) 100%), url('/draft-bg.jpg')",
       }}
     >
       {/* Slim Utility Top Bar */}
@@ -834,7 +864,7 @@ export function LiveDraftPage({ teamId, onBack }) {
             </div>
             {!activeStep || activeStep.side === 'blue' ? (
               <span
-                className={`font-display rounded-md border px-3 py-1 text-xs font-bold tracking-wider uppercase ${
+                className={`inline-flex items-center gap-1.5 font-display rounded-md border px-3 py-1 text-xs font-bold tracking-wider uppercase ${
                   !activeStep
                     ? 'border-win/50 bg-win/15 text-win'
                     : isEnemyTurn
@@ -842,7 +872,19 @@ export function LiveDraftPage({ teamId, onBack }) {
                       : 'border-blue-400/60 bg-blue-500/15 text-blue-200'
                 }`}
               >
-                {getTurnBanner(activeStep, draft.enemySide)}
+                {activeStep ? (
+                  <>
+                    <span aria-hidden="true" className="animate-chevron-left">
+                      &lt;&lt;&lt;
+                    </span>
+                    <span>
+                      {isEnemyTurn ? 'Enemy Team' : 'Ally Team'}{' '}
+                      {activeStep.type === 'ban' ? 'Ban' : 'Pick'}
+                    </span>
+                  </>
+                ) : (
+                  'Draft Complete'
+                )}
               </span>
             ) : null}
           </div>
@@ -980,13 +1022,19 @@ export function LiveDraftPage({ teamId, onBack }) {
           <div className="flex flex-wrap items-center justify-end gap-2.5 self-end lg:self-auto" aria-label="Red side bans">
             {activeStep && activeStep.side === 'red' ? (
               <span
-                className={`font-display rounded-md border px-3 py-1 text-xs font-bold tracking-wider uppercase ${
+                className={`inline-flex items-center gap-1.5 font-display rounded-md border px-3 py-1 text-xs font-bold tracking-wider uppercase ${
                   isEnemyTurn
                     ? 'border-amber-400/60 bg-amber-500/15 text-amber-200'
                     : 'border-red-400/60 bg-red-500/15 text-red-200'
                 }`}
               >
-                {getTurnBanner(activeStep, draft.enemySide)}
+                <span>
+                  {isEnemyTurn ? 'Enemy Team' : 'Ally Team'}{' '}
+                  {activeStep.type === 'ban' ? 'Ban' : 'Pick'}
+                </span>
+                <span aria-hidden="true" className="animate-chevron-right">
+                  &gt;&gt;&gt;
+                </span>
               </span>
             ) : null}
             <div className="flex items-center gap-1.5">
@@ -1030,6 +1078,8 @@ export function LiveDraftPage({ teamId, onBack }) {
             side="blue"
             draft={draft}
             isEnemy={draft.enemySide === 'blue'}
+            isActiveSide={activeStep?.side === 'blue'}
+            activeType={activeStep?.type}
             enemyTeamName={data.team.tag || data.team.name}
             activeStepId={activeStep?.id ?? null}
             onSelectStep={(step) => setSelectedStepId(step.id)}
@@ -1201,6 +1251,8 @@ export function LiveDraftPage({ teamId, onBack }) {
             side="red"
             draft={draft}
             isEnemy={draft.enemySide === 'red'}
+            isActiveSide={activeStep?.side === 'red'}
+            activeType={activeStep?.type}
             enemyTeamName={data.team.tag || data.team.name}
             activeStepId={activeStep?.id ?? null}
             onSelectStep={(step) => setSelectedStepId(step.id)}
