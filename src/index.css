@@ -89,6 +89,7 @@
   body {
     background-color: var(--color-canvas);
     color: #f1f5f9;
+    caret-color: var(--color-accent);
     min-height: 100%;
     font-synthesis: none;
     text-rendering: optimizeLegibility;

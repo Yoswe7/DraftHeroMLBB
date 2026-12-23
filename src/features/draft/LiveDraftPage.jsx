@@ -161,11 +161,11 @@ function BanCircle({ side, index, heroId, isActive, onClick }) {
   const sideRing =
     side === 'blue'
       ? isActive
-        ? 'border-blue-400 bg-blue-500/20 ring-2 ring-blue-400/45 animate-turn-beacon'
-        : 'border-blue-500/45 bg-blue-950/35 hover:border-blue-400/80'
+        ? 'border-2 border-blue-400 bg-blue-500/25 ring-2 ring-blue-400/50 animate-turn-beacon'
+        : 'border-blue-500/55 bg-blue-950/45 hover:border-blue-400/90'
       : isActive
-        ? 'border-red-400 bg-red-500/20 ring-2 ring-red-400/45 animate-turn-beacon'
-        : 'border-red-500/45 bg-red-950/35 hover:border-red-400/80';
+        ? 'border-2 border-red-400 bg-red-500/25 ring-2 ring-red-400/50 animate-turn-beacon'
+        : 'border-red-500/55 bg-red-950/45 hover:border-red-400/90';
 
   return (
     <button
@@ -173,19 +173,25 @@ function BanCircle({ side, index, heroId, isActive, onClick }) {
       onClick={onClick}
       title={hero ? `${side.toUpperCase()} B${index + 1}: ${hero.name}` : `${side.toUpperCase()} B${index + 1}`}
       aria-label={`${side} ban ${index + 1}${hero ? ` ${hero.name}` : ' empty'}`}
-      className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-xs font-bold transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:h-11 sm:w-11 ${sideRing}`}
+      className={`relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border text-xs font-bold transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:h-12 sm:w-12 ${sideRing}`}
     >
       {hero ? (
-        <HeroBadge
-          key={hero.id}
-          heroId={hero.id}
-          size="md"
-          shape="circle"
-          dimmed
-          className="h-full w-full border-0 animate-draft-lock"
-        />
+        <>
+          <HeroBadge
+            key={hero.id}
+            heroId={hero.id}
+            size="md"
+            shape="circle"
+            dimmed
+            className="h-full w-full border-0 animate-draft-lock"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-1 top-1/2 h-[2px] -translate-y-1/2 -rotate-45 bg-loss/85"
+          />
+        </>
       ) : (
-        <span className="text-slate-300 tabular-nums">{index + 1}</span>
+        <span className="font-condensed text-sm font-bold text-slate-200 tabular-nums">{index + 1}</span>
       )}
     </button>
   );
@@ -214,12 +220,12 @@ function SidePickWing({
       aria-label={`${side === 'blue' ? 'Blue' : 'Red'} side picks`}
       className={`relative flex flex-col overflow-hidden px-2 py-2 lg:py-3 ${
         side === 'blue'
-          ? 'bg-gradient-to-r from-blue-950/60 via-blue-950/25 to-transparent lg:pl-0 lg:pr-2'
-          : 'bg-gradient-to-l from-red-950/60 via-red-950/25 to-transparent lg:pr-0 lg:pl-2'
+          ? 'bg-gradient-to-r from-blue-900/75 via-blue-950/40 to-transparent lg:pl-0 lg:pr-2'
+          : 'bg-gradient-to-l from-red-900/75 via-red-950/40 to-transparent lg:pr-0 lg:pl-2'
       }`}
     >
       {isActiveSide ? (
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-0.5 overflow-hidden bg-white/5">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-1 overflow-hidden bg-white/10">
           <div
             className={`h-full w-1/2 animate-active-sweep ${
               isEnemy
@@ -232,16 +238,16 @@ function SidePickWing({
         </div>
       ) : null}
 
-      <div className={`mb-2 flex items-center justify-between gap-2 px-2 ${side === 'blue' ? 'lg:pl-3' : 'lg:pr-3'}`}>
+      <div className={`mb-2.5 flex items-center justify-between gap-2 px-2 ${side === 'blue' ? 'lg:pl-3' : 'lg:pr-3'}`}>
         <span
-          className={`font-display text-xs font-bold uppercase tracking-wider ${
-            side === 'blue' ? 'text-blue-300' : 'text-red-300'
+          className={`font-display text-sm font-bold uppercase tracking-[0.14em] ${
+            side === 'blue' ? 'text-blue-200' : 'text-red-200'
           }`}
         >
           {side === 'blue' ? 'Blue Side' : 'Red Side'}
         </span>
         <span
-          className={`truncate font-display text-[11px] font-bold uppercase tracking-wider ${
+          className={`truncate font-display text-xs font-bold uppercase tracking-wider ${
             isEnemy ? 'text-amber-300' : 'text-blue-300'
           }`}
         >
@@ -249,7 +255,7 @@ function SidePickWing({
         </span>
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-2.5">
         {picks.map((slot, idx) => {
           const step = findStep(side, 'pick', idx);
           const isSelected = step?.id === activeStepId;
@@ -261,7 +267,7 @@ function SidePickWing({
           return (
             <div
               key={`${step.id}-${hero?.id ?? 'empty'}`}
-              className={`relative flex min-h-[68px] items-center gap-2 overflow-hidden border-y border-white/10 px-3 py-2 transition-colors duration-150 ${
+              className={`relative flex min-h-[76px] items-center gap-2 overflow-hidden border-y px-3 py-2 transition-colors duration-150 ${
                 side === 'blue'
                   ? 'rounded-r-lg border-r lg:border-l-0'
                   : 'rounded-l-lg border-l lg:border-r-0'
@@ -270,11 +276,11 @@ function SidePickWing({
                   ? activeRing
                   : hero
                     ? isEnemy
-                      ? 'border-amber-400/55 bg-surface/85'
-                      : 'border-blue-400/45 bg-surface/85'
+                      ? 'border-amber-400/65 bg-surface/90'
+                      : 'border-blue-400/55 bg-surface/90'
                     : side === 'blue'
-                      ? 'bg-blue-950/25 hover:bg-blue-950/40'
-                      : 'bg-red-950/25 hover:bg-red-950/40'
+                      ? 'border-blue-500/25 bg-blue-950/40 hover:bg-blue-950/55'
+                      : 'border-red-500/25 bg-red-950/40 hover:bg-red-950/55'
               }`}
             >
               {hero && !hero.isUnknown ? (
@@ -283,7 +289,7 @@ function SidePickWing({
                     src={`/heroes/${hero.id}.png`}
                     alt=""
                     aria-hidden="true"
-                    className={`pointer-events-none absolute inset-y-0 h-full w-28 object-cover opacity-55 ${
+                    className={`pointer-events-none absolute inset-y-0 h-full w-32 object-cover opacity-70 ${
                       side === 'blue' ? 'right-0' : 'left-0'
                     }`}
                   />
@@ -291,8 +297,8 @@ function SidePickWing({
                     aria-hidden="true"
                     className={`pointer-events-none absolute inset-0 ${
                       side === 'blue'
-                        ? 'bg-gradient-to-r from-surface via-surface/85 to-transparent'
-                        : 'bg-gradient-to-l from-surface via-surface/85 to-transparent'
+                        ? 'bg-gradient-to-r from-surface via-surface/80 to-transparent'
+                        : 'bg-gradient-to-l from-surface via-surface/80 to-transparent'
                     }`}
                   />
                 </>
@@ -301,9 +307,9 @@ function SidePickWing({
               <button
                 type="button"
                 onClick={() => onSelectStep(step)}
-                className="relative z-10 flex min-w-0 flex-1 items-center gap-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="relative z-10 flex min-w-0 flex-1 items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
-                <span className="w-7 shrink-0 font-condensed text-base font-bold text-slate-300 tabular-nums">
+                <span className="w-8 shrink-0 font-condensed text-lg font-bold text-slate-200 tabular-nums">
                   P{globalNum}
                 </span>
                 {hero ? (
@@ -840,12 +846,12 @@ export function LiveDraftPage({ teamId, onBack }) {
             </div>
             {!activeStep || activeStep.side === 'blue' ? (
               <span
-                className={`inline-flex items-center gap-1.5 font-display rounded-md border px-3 py-1 text-xs font-bold tracking-wider uppercase ${
+                className={`inline-flex items-center gap-1.5 rounded-md border-2 px-3.5 py-1.5 font-display text-xs font-bold tracking-wider uppercase sm:text-sm ${
                   !activeStep
-                    ? 'border-win/50 bg-win/15 text-win'
+                    ? 'border-win/70 bg-win/20 text-win'
                     : isEnemyTurn
-                      ? 'border-amber-400/60 bg-amber-500/15 text-amber-200'
-                      : 'border-blue-400/60 bg-blue-500/15 text-blue-200'
+                      ? 'border-amber-400/75 bg-amber-500/25 text-amber-100'
+                      : 'border-blue-400/75 bg-blue-500/25 text-blue-100'
                 }`}
               >
                 {activeStep ? (
@@ -866,7 +872,11 @@ export function LiveDraftPage({ teamId, onBack }) {
           </div>
 
           {/* Center: In-Game Draft Clock & Match/Map Crest */}
-          <div className="flex flex-wrap items-center justify-center gap-2.5 rounded-lg border border-white/10 bg-canvas/85 px-3 py-1.5">
+          <div
+            className={`flex flex-wrap items-center justify-center gap-2.5 rounded-lg border bg-canvas/90 px-3.5 py-1.5 transition-colors ${
+              timerRunning ? 'border-accent/55' : 'border-white/15'
+            }`}
+          >
             <label className="flex items-center gap-1 text-xs">
               <select
                 aria-label="Series format"
@@ -915,7 +925,7 @@ export function LiveDraftPage({ teamId, onBack }) {
               {timerDuration > 0 ? (
                 <>
                   <span
-                    className={`min-w-[44px] text-center font-condensed text-3xl leading-none font-bold tabular-nums ${
+                    className={`min-w-[52px] text-center font-condensed text-4xl leading-none font-bold tabular-nums ${
                       !activeStep
                         ? 'text-muted'
                         : secondsLeft <= 5
@@ -998,10 +1008,10 @@ export function LiveDraftPage({ teamId, onBack }) {
           <div className="flex flex-wrap items-center justify-end gap-2.5 self-end lg:self-auto" aria-label="Red side bans">
             {activeStep && activeStep.side === 'red' ? (
               <span
-                className={`inline-flex items-center gap-1.5 font-display rounded-md border px-3 py-1 text-xs font-bold tracking-wider uppercase ${
+                className={`inline-flex items-center gap-1.5 rounded-md border-2 px-3.5 py-1.5 font-display text-xs font-bold tracking-wider uppercase sm:text-sm ${
                   isEnemyTurn
-                    ? 'border-amber-400/60 bg-amber-500/15 text-amber-200'
-                    : 'border-red-400/60 bg-red-500/15 text-red-200'
+                    ? 'border-amber-400/75 bg-amber-500/25 text-amber-100'
+                    : 'border-red-400/75 bg-red-500/25 text-red-100'
                 }`}
               >
                 <span>
@@ -1157,7 +1167,7 @@ export function LiveDraftPage({ teamId, onBack }) {
                       >
                         <span
                           className={`relative flex h-13 w-13 items-center justify-center rounded-full border-2 text-xs font-bold shadow-sm transition-all group-hover:scale-105 group-hover:ring-2 group-hover:ring-white/30 group-focus-visible:ring-2 group-focus-visible:ring-accent ${roleClass} ${
-                            isStaged ? 'ring-2 ring-accent ring-offset-2 ring-offset-canvas' : ''
+                            isStaged ? 'scale-105 ring-2 ring-accent ring-offset-2 ring-offset-canvas' : ''
                           }`}
                         >
                           <HeroBadge
@@ -1175,7 +1185,7 @@ export function LiveDraftPage({ teamId, onBack }) {
                             />
                           ) : null}
                         </span>
-                        <span className="mt-1 w-full truncate text-[11px] font-medium text-slate-200">
+                        <span className="mt-1 w-full truncate text-[11px] font-semibold text-slate-100">
                           {hero.name}
                         </span>
                       </button>
@@ -1193,12 +1203,12 @@ export function LiveDraftPage({ teamId, onBack }) {
                     type="button"
                     disabled={!stagedHero}
                     onClick={() => stagedHero && handleAssignHero(activeStep, stagedHero.id)}
-                    className={`min-h-[44px] min-w-[200px] rounded-lg border px-6 font-display text-sm font-bold tracking-wider uppercase transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40 ${
+                    className={`min-h-[48px] min-w-[240px] rounded-lg border-2 px-7 font-display text-base font-bold tracking-[0.12em] uppercase transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50 ${
                       activeStepIsBan
-                        ? 'border-rose-400/80 bg-rose-600 text-white hover:bg-rose-500'
+                        ? 'border-rose-400/90 bg-rose-600 text-white hover:bg-rose-500'
                         : isEnemyTurn
-                          ? 'border-amber-300/80 bg-pick text-canvas hover:brightness-110'
-                          : 'border-blue-400/80 bg-blue-600 text-white hover:bg-blue-500'
+                          ? 'border-amber-300/90 bg-pick text-canvas hover:brightness-110'
+                          : 'border-blue-400/90 bg-blue-600 text-white hover:bg-blue-500'
                     }`}
                   >
                     {stagedHero
