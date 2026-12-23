@@ -11,6 +11,14 @@ node_modules
 dist
 dist-ssr
 *.local
+.capacitor/
+
+# Android native build artifacts
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+android/capacitor-cordova-android-plugins/build/
 
 # Editor directories and files
 .vscode/*

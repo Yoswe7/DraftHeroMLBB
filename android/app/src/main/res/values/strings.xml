@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MLBB Scout</string>
+    <string name="title_activity_main">MLBB Scout</string>
+    <string name="package_name">com.mlbbscout.app</string>
+    <string name="custom_url_scheme">com.mlbbscout.app</string>
+</resources>

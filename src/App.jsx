@@ -1,3 +1,5 @@
+import { App as CapApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { RefreshCw, Settings } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -103,6 +105,26 @@ function AppShell({ updateAvailable = false, onApplyUpdate }) {
     const onHashChange = () => setRoute(parseHashRoute(window.location.hash));
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return undefined;
+    let active = true;
+    const handle = CapApp.addListener('backButton', () => {
+      if (!active) return;
+      const current = parseHashRoute(window.location.hash);
+      if (current.name === 'draft') {
+        window.location.hash = `#/teams/${encodeURIComponent(current.teamId)}`;
+      } else if (current.name !== 'teams') {
+        window.location.hash = '#/';
+      } else {
+        CapApp.exitApp();
+      }
+    });
+    return () => {
+      active = false;
+      handle.then((listener) => listener.remove()).catch(() => {});
+    };
   }, []);
 
   useEffect(() => {
