@@ -70,6 +70,43 @@ const LANE_SHORT = {
   Roam: 'ROAM',
 };
 
+const LANE_BADGE_CLASS = {
+  EXP: 'border-orange-400/45 bg-orange-500/15 text-orange-200',
+  Jungle: 'border-violet-400/45 bg-violet-500/15 text-violet-200',
+  Mid: 'border-indigo-400/45 bg-indigo-500/15 text-indigo-200',
+  Gold: 'border-amber-400/45 bg-amber-500/15 text-amber-200',
+  Roam: 'border-emerald-400/45 bg-emerald-500/15 text-emerald-200',
+  Sub: 'border-border-subtle bg-surface-raised text-muted',
+};
+
+const LANE_TAB_ACTIVE_CLASS = {
+  All: 'border-accent text-accent',
+  Roam: 'border-emerald-400 text-emerald-300',
+  EXP: 'border-orange-400 text-orange-300',
+  Mid: 'border-indigo-400 text-indigo-300',
+  Jungle: 'border-violet-400 text-violet-300',
+  Gold: 'border-amber-400 text-amber-300',
+};
+
+const MAP_COLOR_CLASS = {
+  'healing-turtle': {
+    badge: 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200',
+    accent: 'text-emerald-300',
+  },
+  'revealing-wisp': {
+    badge: 'border-violet-400/50 bg-violet-500/15 text-violet-200',
+    accent: 'text-violet-300',
+  },
+  'flying-clouds': {
+    badge: 'border-sky-400/50 bg-sky-500/15 text-sky-200',
+    accent: 'text-sky-300',
+  },
+  'golden-turret': {
+    badge: 'border-amber-400/50 bg-amber-500/15 text-amber-200',
+    accent: 'text-amber-300',
+  },
+};
+
 const ROLE_RING_CLASS = {
   Tank: 'border-sky-400/70 bg-sky-500/15 text-sky-100',
   Fighter: 'border-orange-400/70 bg-orange-500/15 text-orange-100',
@@ -129,11 +166,11 @@ function BanCircle({ side, index, heroId, isActive, onClick }) {
   const sideRing =
     side === 'blue'
       ? isActive
-        ? 'border-cyan-400 bg-cyan-500/20 ring-2 ring-cyan-400/40'
-        : 'border-cyan-500/45 bg-cyan-950/35 hover:border-cyan-400/80'
+        ? 'border-blue-400 bg-blue-500/20 ring-2 ring-blue-400/45 animate-turn-beacon'
+        : 'border-blue-500/45 bg-blue-950/35 hover:border-blue-400/80'
       : isActive
-        ? 'border-rose-400 bg-rose-500/20 ring-2 ring-rose-400/40'
-        : 'border-rose-500/45 bg-rose-950/35 hover:border-rose-400/80';
+        ? 'border-red-400 bg-red-500/20 ring-2 ring-red-400/45 animate-turn-beacon'
+        : 'border-red-500/45 bg-red-950/35 hover:border-red-400/80';
 
   return (
     <button
@@ -141,10 +178,17 @@ function BanCircle({ side, index, heroId, isActive, onClick }) {
       onClick={onClick}
       title={hero ? `${side.toUpperCase()} B${index + 1}: ${hero.name}` : `${side.toUpperCase()} B${index + 1}`}
       aria-label={`${side} ban ${index + 1}${hero ? ` ${hero.name}` : ' empty'}`}
-      className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:h-11 sm:w-11 ${sideRing}`}
+      className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-xs font-bold transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:h-11 sm:w-11 ${sideRing}`}
     >
       {hero ? (
-        <HeroBadge heroId={hero.id} size="md" shape="circle" dimmed className="h-full w-full border-0" />
+        <HeroBadge
+          key={hero.id}
+          heroId={hero.id}
+          size="md"
+          shape="circle"
+          dimmed
+          className="h-full w-full border-0 animate-draft-lock"
+        />
       ) : (
         <span className="text-slate-300 tabular-nums">{index + 1}</span>
       )}
@@ -167,11 +211,11 @@ function SidePickWing({
   const pickNumbers = side === 'blue' ? BLUE_PICK_NUMBERS : RED_PICK_NUMBERS;
   const wingBg =
     side === 'blue'
-      ? 'border-cyan-500/30 bg-gradient-to-b from-cyan-950/45 via-surface to-canvas'
-      : 'border-rose-500/30 bg-gradient-to-b from-rose-950/45 via-surface to-canvas';
+      ? 'border-blue-500/35 bg-gradient-to-b from-blue-950/45 via-surface to-canvas'
+      : 'border-red-500/35 bg-gradient-to-b from-red-950/45 via-surface to-canvas';
   const activeRing = isEnemy
-    ? 'border-amber-400 bg-amber-500/20 ring-2 ring-amber-400/40'
-    : 'border-cyan-400 bg-cyan-500/20 ring-2 ring-cyan-400/40';
+    ? 'border-amber-400 bg-amber-500/20 ring-2 ring-amber-400/45 animate-turn-beacon'
+    : 'border-blue-400 bg-blue-500/20 ring-2 ring-blue-400/45 animate-turn-beacon';
 
   return (
     <section
@@ -208,14 +252,16 @@ function SidePickWing({
 
           return (
             <div
-              key={step.id}
-              className={`relative flex min-h-[58px] items-center gap-2 overflow-hidden rounded-lg border px-2.5 py-1.5 transition-colors ${
+              key={`${step.id}-${hero?.id ?? 'empty'}`}
+              className={`relative flex min-h-[58px] items-center gap-2 overflow-hidden rounded-lg border px-2.5 py-1.5 transition-colors duration-150 ${
+                hero ? 'animate-draft-lock' : ''
+              } ${
                 isSelected
                   ? activeRing
                   : hero
                     ? isEnemy
                       ? 'border-amber-400/55 bg-surface'
-                      : 'border-cyan-400/45 bg-surface'
+                      : 'border-blue-400/45 bg-surface'
                     : 'border-border-subtle/80 bg-canvas/55'
               }`}
             >
@@ -672,6 +718,7 @@ export function LiveDraftPage({ teamId, onBack }) {
   }
 
   const currentMap = EVENT_MAPS.find((m) => m.id === draft.eventMap) ?? EVENT_MAPS[0];
+  const mapTheme = MAP_COLOR_CLASS[currentMap.id] ?? MAP_COLOR_CLASS['healing-turtle'];
   const hasAnyMark = usedHeroIds.size > 0;
   const hasPoolQuery = poolQuery.trim().length > 0;
   const maxGames = draft.seriesFormat === 'BO1' ? 1 : draft.seriesFormat === 'BO3' ? 3 : draft.seriesFormat === 'BO5' ? 5 : 7;
@@ -686,7 +733,7 @@ export function LiveDraftPage({ teamId, onBack }) {
       className="min-h-screen bg-canvas pb-10 pb-safe"
       style={{
         backgroundImage:
-          'radial-gradient(circle at 8% 28%, rgba(59, 130, 246, 0.14), transparent 34%), radial-gradient(circle at 92% 28%, rgba(239, 68, 68, 0.14), transparent 34%)',
+          'radial-gradient(circle at 8% 28%, rgba(59, 130, 246, 0.16), transparent 34%), radial-gradient(circle at 50% 10%, rgba(229, 169, 60, 0.10), transparent 32%), radial-gradient(circle at 92% 28%, rgba(239, 68, 68, 0.16), transparent 34%)',
       }}
     >
       {/* Slim Utility Top Bar */}
@@ -814,13 +861,13 @@ export function LiveDraftPage({ teamId, onBack }) {
             <div className="h-5 w-px bg-border-subtle" aria-hidden="true" />
 
             <label className="flex items-center gap-1.5 text-xs">
-              <Compass className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
-              <span className="font-semibold text-amber-200">Map</span>
+              <Compass className={`h-4 w-4 shrink-0 ${mapTheme.accent}`} aria-hidden="true" />
+              <span className={`font-semibold ${mapTheme.accent}`}>Map</span>
               <select
                 aria-label="Event map"
                 value={draft.eventMap}
                 onChange={(e) => handleMetaPatch({ eventMap: e.target.value })}
-                className="min-h-[34px] rounded-md border border-amber-400/50 bg-amber-500/10 px-2 text-xs font-bold text-amber-100 focus-visible:border-accent focus-visible:outline-none"
+                className={`min-h-[34px] rounded-md border px-2 text-xs font-bold transition-colors focus-visible:border-accent focus-visible:outline-none ${mapTheme.badge}`}
               >
                 {EVENT_MAPS.map((map) => (
                   <option key={map.id} value={map.id} className="bg-canvas text-slate-100">
@@ -851,7 +898,7 @@ export function LiveDraftPage({ teamId, onBack }) {
 
         {/* Tactical Map Hint */}
         <div className="border-t border-border-subtle/60 bg-canvas/50 px-3 py-1 text-center text-[11px] text-muted">
-          <span className="font-semibold text-amber-200">{currentMap.name}:</span> {currentMap.hint}
+          <span className={`font-semibold ${mapTheme.accent}`}>{currentMap.name}:</span> {currentMap.hint}
         </div>
       </header>
 
@@ -924,9 +971,9 @@ export function LiveDraftPage({ teamId, onBack }) {
                       role="tab"
                       aria-selected={active}
                       onClick={() => setLaneFilter(lane)}
-                      className={`min-h-[36px] border-b-2 px-3 font-display text-xs font-bold tracking-wide uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                      className={`min-h-[36px] border-b-2 px-3 font-display text-xs font-bold tracking-wide uppercase transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                         active
-                          ? 'border-accent text-slate-50'
+                          ? (LANE_TAB_ACTIVE_CLASS[lane] ?? 'border-accent text-accent')
                           : 'border-transparent text-muted hover:text-slate-200'
                       }`}
                     >
@@ -962,7 +1009,7 @@ export function LiveDraftPage({ teamId, onBack }) {
                           if (!isUsed && activeStep) handleAssignHero(activeStep, hero.id);
                         }}
                         title={`${hero.name}${scoutHit ? ` · Enemy pool (${scoutHit.totalWins}/${scoutHit.totalGames})` : ''}`}
-                        className={`group relative flex flex-col items-center rounded-lg p-1 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                        className={`group relative flex flex-col items-center rounded-lg p-1 text-center transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                           isUsed
                             ? 'cursor-not-allowed opacity-25 grayscale'
                             : isStaged
@@ -1117,7 +1164,10 @@ export function LiveDraftPage({ teamId, onBack }) {
               ) : (
                 <div className="p-2.5 space-y-2">
                   {/* #1 Featured Top Suggestion (Broadcast Portrait Banner) */}
-                  <div className="relative overflow-hidden rounded-lg border border-amber-400/55 bg-surface">
+                  <div
+                    key={topSuggestion.heroId}
+                    className="animate-panel-reveal relative overflow-hidden rounded-lg border border-amber-400/55 bg-surface"
+                  >
                     <div className="relative h-28 overflow-hidden">
                       {!topHero.isUnknown ? (
                         <img
@@ -1188,8 +1238,8 @@ export function LiveDraftPage({ teamId, onBack }) {
                             >
                               <span
                                 aria-hidden="true"
-                                style={{ width: `${pctWidth}%` }}
-                                className="pointer-events-none absolute inset-y-0 left-0 bg-cyan-500/20"
+                                style={{ transform: `scaleX(${pctWidth / 100})` }}
+                                className="pointer-events-none absolute inset-y-0 left-0 w-full origin-left bg-accent/20 transition-transform duration-300 ease-out"
                               />
                               <span className="relative z-10 w-4 text-[11px] font-bold text-muted tabular-nums">
                                 {idx + 2}
@@ -1312,7 +1362,11 @@ export function LiveDraftPage({ teamId, onBack }) {
                     >
                       <div className="mb-2 flex items-center justify-between gap-2 border-b border-border-subtle pb-2">
                         <div className="flex min-w-0 items-center gap-1.5">
-                          <span className="shrink-0 rounded border border-border-subtle bg-surface-raised px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-accent uppercase">
+                          <span
+                            className={`shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-bold tracking-wide uppercase ${
+                              LANE_BADGE_CLASS[player.lane] ?? LANE_BADGE_CLASS.Sub
+                            }`}
+                          >
                             {player.lane}
                           </span>
                           <h3 className="truncate text-sm font-bold text-slate-100" title={player.ign}>
