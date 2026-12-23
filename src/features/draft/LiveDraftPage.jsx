@@ -173,7 +173,7 @@ function BanCircle({ side, index, heroId, isActive, onClick }) {
       onClick={onClick}
       title={hero ? `${side.toUpperCase()} B${index + 1}: ${hero.name}` : `${side.toUpperCase()} B${index + 1}`}
       aria-label={`${side} ban ${index + 1}${hero ? ` ${hero.name}` : ' empty'}`}
-      className={`relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border text-xs font-bold transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:h-12 sm:w-12 ${sideRing}`}
+      className={`relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border text-xs font-bold transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:h-12 sm:w-12 ${sideRing}`}
     >
       {hero ? (
         <>
@@ -218,10 +218,10 @@ function SidePickWing({
   return (
     <section
       aria-label={`${side === 'blue' ? 'Blue' : 'Red'} side picks`}
-      className={`relative flex flex-col overflow-hidden px-2 py-2 lg:py-3 ${
+      className={`relative flex flex-col overflow-hidden px-1.5 py-2 lg:px-2 lg:py-3 ${
         side === 'blue'
-          ? 'bg-gradient-to-r from-blue-900/75 via-blue-950/40 to-transparent lg:pl-0 lg:pr-2'
-          : 'bg-gradient-to-l from-red-900/75 via-red-950/40 to-transparent lg:pr-0 lg:pl-2'
+          ? 'order-1 bg-gradient-to-r from-blue-900/75 via-blue-950/40 to-transparent lg:pl-0 lg:pr-2'
+          : 'order-2 bg-gradient-to-l from-red-900/75 via-red-950/40 to-transparent lg:order-3 lg:pr-0 lg:pl-2'
       }`}
     >
       {isActiveSide ? (
@@ -238,16 +238,16 @@ function SidePickWing({
         </div>
       ) : null}
 
-      <div className={`mb-2.5 flex items-center justify-between gap-2 px-2 ${side === 'blue' ? 'lg:pl-3' : 'lg:pr-3'}`}>
+      <div className={`mb-2 flex items-center justify-between gap-1 px-1 lg:mb-2.5 lg:gap-2 lg:px-2 ${side === 'blue' ? 'lg:pl-3' : 'lg:pr-3'}`}>
         <span
-          className={`font-display text-sm font-bold uppercase tracking-[0.14em] ${
+          className={`font-display text-xs font-bold uppercase tracking-[0.12em] lg:text-sm lg:tracking-[0.14em] ${
             side === 'blue' ? 'text-blue-200' : 'text-red-200'
           }`}
         >
-          {side === 'blue' ? 'Blue Side' : 'Red Side'}
+          {side === 'blue' ? 'Blue' : 'Red'}<span className="hidden sm:inline"> Side</span>
         </span>
         <span
-          className={`truncate font-display text-xs font-bold uppercase tracking-wider ${
+          className={`truncate font-display text-[10px] font-bold uppercase tracking-wider lg:text-xs ${
             isEnemy ? 'text-amber-300' : 'text-blue-300'
           }`}
         >
@@ -255,7 +255,7 @@ function SidePickWing({
         </span>
       </div>
 
-      <div className="space-y-2.5">
+      <div className="space-y-1.5 lg:space-y-2.5">
         {picks.map((slot, idx) => {
           const step = findStep(side, 'pick', idx);
           const isSelected = step?.id === activeStepId;
@@ -267,7 +267,7 @@ function SidePickWing({
           return (
             <div
               key={`${step.id}-${hero?.id ?? 'empty'}`}
-              className={`relative flex min-h-[76px] items-center gap-2 overflow-hidden border-y px-3 py-2 transition-colors duration-150 ${
+              className={`relative flex min-h-[54px] items-center gap-1 overflow-hidden border-y px-2 py-1.5 transition-colors duration-150 lg:min-h-[76px] lg:gap-2 lg:px-3 lg:py-2 ${
                 side === 'blue'
                   ? 'rounded-r-lg border-r lg:border-l-0'
                   : 'rounded-l-lg border-l lg:border-r-0'
@@ -289,7 +289,7 @@ function SidePickWing({
                     src={`/heroes/${hero.id}.png`}
                     alt=""
                     aria-hidden="true"
-                    className={`pointer-events-none absolute inset-y-0 h-full w-32 object-cover opacity-70 ${
+                    className={`pointer-events-none absolute inset-y-0 h-full w-16 object-cover opacity-70 lg:w-32 ${
                       side === 'blue' ? 'right-0' : 'left-0'
                     }`}
                   />
@@ -307,21 +307,21 @@ function SidePickWing({
               <button
                 type="button"
                 onClick={() => onSelectStep(step)}
-                className="relative z-10 flex min-w-0 flex-1 items-center gap-2.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="relative z-10 flex min-w-0 flex-1 items-center gap-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:gap-2.5"
               >
-                <span className="w-8 shrink-0 font-condensed text-lg font-bold text-slate-200 tabular-nums">
+                <span className="w-6 shrink-0 font-condensed text-sm font-bold text-slate-200 tabular-nums lg:w-8 lg:text-lg">
                   P{globalNum}
                 </span>
                 {hero ? (
                   <>
                     <HeroBadge heroId={hero.id} size="sm" shape="circle" />
-                    <span className="truncate font-display text-sm font-bold tracking-wide text-slate-50 uppercase">
+                    <span className="truncate font-display text-xs font-bold tracking-wide text-slate-50 uppercase lg:text-sm">
                       {hero.name}
                     </span>
                   </>
                 ) : (
-                  <span className={`truncate text-xs ${isSelected ? 'font-semibold text-slate-100' : 'text-muted'}`}>
-                    {isSelected ? 'Picking now...' : 'Open slot'}
+                  <span className={`truncate text-[11px] lg:text-xs ${isSelected ? 'font-semibold text-slate-100' : 'text-muted'}`}>
+                    {isSelected ? 'Picking...' : 'Open slot'}
                   </span>
                 )}
               </button>
@@ -763,7 +763,7 @@ export function LiveDraftPage({ teamId, onBack }) {
 
   return (
     <div
-      className="min-h-screen bg-canvas bg-cover bg-center bg-fixed pb-10 pb-safe"
+      className="min-h-screen bg-canvas bg-cover bg-center bg-fixed pb-20 pb-safe"
       style={{
         backgroundImage:
           "linear-gradient(180deg, rgba(9, 9, 11, 0.48) 0%, rgba(9, 9, 11, 0.62) 100%), url('/draft-bg.jpg')",
@@ -1058,7 +1058,7 @@ export function LiveDraftPage({ teamId, onBack }) {
         ) : null}
 
         {/* Full-Bleed Symmetrical 3-Column In-Game Draft Arena */}
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[240px_minmax(0,1fr)_240px] xl:grid-cols-[265px_minmax(0,1fr)_265px]">
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-[240px_minmax(0,1fr)_240px] lg:gap-3 xl:grid-cols-[265px_minmax(0,1fr)_265px]">
           {/* Left Wing: Blue Picks */}
           <SidePickWing
             side="blue"
@@ -1076,7 +1076,7 @@ export function LiveDraftPage({ teamId, onBack }) {
           {/* Center Stage: Borderless Floating Hero Picker */}
           <section
             aria-label="Hero selection grid"
-            className="flex flex-col px-3 py-1 sm:px-4"
+            className="col-span-2 order-3 flex flex-col px-3 py-1 sm:px-4 lg:col-span-1 lg:order-2"
           >
             <div className="flex flex-col gap-2 border-b border-white/10 pb-2 sm:flex-row sm:items-center">
               <div className="relative sm:w-52">
@@ -1132,7 +1132,7 @@ export function LiveDraftPage({ teamId, onBack }) {
 
             {/* Scrollable Hero Picker Grid */}
             <div
-              className="mt-3 max-h-[450px] overflow-y-auto pr-1 pb-4"
+              className="mt-3 max-h-[340px] overflow-y-auto pr-1 pb-4 sm:max-h-[450px]"
               style={{
                 maskImage: 'linear-gradient(to bottom, black 90%, transparent 100%)',
                 WebkitMaskImage: 'linear-gradient(to bottom, black 90%, transparent 100%)',
@@ -1143,7 +1143,7 @@ export function LiveDraftPage({ teamId, onBack }) {
                   No heroes match &ldquo;{heroSearch.trim()}&rdquo; in {laneFilter}.
                 </p>
               ) : (
-                <div className="grid grid-cols-5 gap-2 sm:grid-cols-7 md:grid-cols-8 xl:grid-cols-9">
+                <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-7 sm:gap-2 md:grid-cols-8 xl:grid-cols-9">
                   {filteredGridHeroes.map((hero) => {
                     const isUsed = usedHeroIds.has(hero.id);
                     const isStaged = stagedHeroId === hero.id;
@@ -1161,12 +1161,12 @@ export function LiveDraftPage({ teamId, onBack }) {
                           if (!isUsed && activeStep) handleAssignHero(activeStep, hero.id);
                         }}
                         title={`${hero.name}${scoutHit ? ` · Enemy pool (${scoutHit.totalWins}/${scoutHit.totalGames})` : ''}`}
-                        className={`group relative flex flex-col items-center p-1 text-center transition-transform duration-150 active:scale-95 focus:outline-none ${
+                        className={`group relative flex flex-col items-center p-0.5 text-center transition-transform duration-150 active:scale-95 focus:outline-none sm:p-1 ${
                           isUsed ? 'cursor-not-allowed opacity-25 grayscale' : ''
                         }`}
                       >
                         <span
-                          className={`relative flex h-13 w-13 items-center justify-center rounded-full border-2 text-xs font-bold shadow-sm transition-all group-hover:scale-105 group-hover:ring-2 group-hover:ring-white/30 group-focus-visible:ring-2 group-focus-visible:ring-accent ${roleClass} ${
+                          className={`relative flex h-11 w-11 items-center justify-center rounded-full border-2 text-xs font-bold shadow-sm transition-all group-hover:scale-105 group-hover:ring-2 group-hover:ring-white/30 group-focus-visible:ring-2 group-focus-visible:ring-accent sm:h-13 sm:w-13 ${roleClass} ${
                             isStaged ? 'scale-105 ring-2 ring-accent ring-offset-2 ring-offset-canvas' : ''
                           }`}
                         >
@@ -1203,7 +1203,7 @@ export function LiveDraftPage({ teamId, onBack }) {
                     type="button"
                     disabled={!stagedHero}
                     onClick={() => stagedHero && handleAssignHero(activeStep, stagedHero.id)}
-                    className={`min-h-[48px] min-w-[240px] rounded-lg border-2 px-7 font-display text-base font-bold tracking-[0.12em] uppercase transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50 ${
+                    className={`min-h-[48px] w-full rounded-lg border-2 px-7 font-display text-base font-bold tracking-[0.12em] uppercase transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto sm:min-w-[240px] ${
                       activeStepIsBan
                         ? 'border-rose-400/90 bg-rose-600 text-white hover:bg-rose-500'
                         : isEnemyTurn
@@ -1254,7 +1254,7 @@ export function LiveDraftPage({ teamId, onBack }) {
         {isSuggestionOpen ? (
           <aside
             aria-label="Scout suggestions"
-            className="animate-panel-reveal fixed right-4 bottom-4 z-30 w-[330px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-accent/45 bg-surface/95 shadow-2xl shadow-black/80 backdrop-blur-md pb-safe"
+            className="animate-panel-reveal fixed inset-x-3 bottom-3 z-30 overflow-hidden rounded-xl border border-accent/45 bg-surface/95 shadow-2xl shadow-black/80 backdrop-blur-md pb-safe sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-[330px]"
           >
             <div className="flex items-center justify-between gap-2 border-b border-border-subtle bg-canvas/70 px-3 py-2">
               <div className="flex min-w-0 items-center gap-1.5">
@@ -1320,7 +1320,7 @@ export function LiveDraftPage({ teamId, onBack }) {
                 the Flex tab.
               </p>
             ) : (
-              <div className="max-h-[55vh] space-y-2 overflow-y-auto p-2.5">
+              <div className="max-h-[45vh] space-y-2 overflow-y-auto p-2.5 sm:max-h-[55vh]">
                 <div
                   key={topSuggestion.heroId}
                   className="animate-panel-reveal relative overflow-hidden rounded-lg border border-amber-400/55 bg-surface"
@@ -1429,7 +1429,7 @@ export function LiveDraftPage({ teamId, onBack }) {
           <button
             type="button"
             onClick={() => setIsSuggestionOpen(true)}
-            className="fixed right-4 bottom-4 z-30 inline-flex min-h-[42px] items-center gap-2 rounded-full border border-accent/60 bg-surface/95 px-4 font-display text-xs font-bold tracking-wider text-accent uppercase shadow-xl shadow-black/70 backdrop-blur-md transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+            className="fixed right-3 bottom-3 z-30 inline-flex min-h-[42px] items-center gap-2 rounded-full border border-accent/60 bg-surface/95 px-4 font-display text-xs font-bold tracking-wider text-accent uppercase shadow-xl shadow-black/70 backdrop-blur-md transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:right-4 sm:bottom-4"
           >
             <Sparkles className="h-4 w-4" aria-hidden="true" />
             <span>Scout Suggestion</span>
