@@ -307,7 +307,7 @@ function SidePickWing({
                     src={`/heroes/${hero.id}.png`}
                     alt=""
                     aria-hidden="true"
-                    className={`pointer-events-none absolute inset-y-0 h-full w-24 object-cover opacity-35 ${
+                    className={`pointer-events-none absolute inset-y-0 h-full w-28 object-cover opacity-55 ${
                       side === 'blue' ? 'right-0' : 'left-0'
                     }`}
                   />
@@ -315,8 +315,8 @@ function SidePickWing({
                     aria-hidden="true"
                     className={`pointer-events-none absolute inset-0 ${
                       side === 'blue'
-                        ? 'bg-gradient-to-r from-surface via-surface/90 to-transparent'
-                        : 'bg-gradient-to-l from-surface via-surface/90 to-transparent'
+                        ? 'bg-gradient-to-r from-surface via-surface/85 to-transparent'
+                        : 'bg-gradient-to-l from-surface via-surface/85 to-transparent'
                     }`}
                   />
                 </>
@@ -485,7 +485,7 @@ export function LiveDraftPage({ teamId, onBack }) {
   const [isSuggestionOpen, setIsSuggestionOpen] = useState(true);
   const [stagedHeroId, setStagedHeroId] = useState(null);
   const [suggestionTab, setSuggestionTab] = useState('pool');
-  const [showPoolRef, setShowPoolRef] = useState(true);
+  const [showPoolRef, setShowPoolRef] = useState(false);
   const [poolQuery, setPoolQuery] = useState('');
   const [sortBy, setSortBy] = useState('pickRate');
   const [selectedStepId, setSelectedStepId] = useState(null);
@@ -1146,7 +1146,13 @@ export function LiveDraftPage({ teamId, onBack }) {
             </div>
 
             {/* Scrollable Hero Picker Grid */}
-            <div className="mt-3 max-h-[420px] overflow-y-auto pr-1">
+            <div
+              className="mt-3 max-h-[450px] overflow-y-auto pr-1 pb-4"
+              style={{
+                maskImage: 'linear-gradient(to bottom, black 90%, transparent 100%)',
+                WebkitMaskImage: 'linear-gradient(to bottom, black 90%, transparent 100%)',
+              }}
+            >
               {filteredGridHeroes.length === 0 ? (
                 <p className="py-10 text-center text-xs text-muted">
                   No heroes match &ldquo;{heroSearch.trim()}&rdquo; in {laneFilter}.
@@ -1170,14 +1176,12 @@ export function LiveDraftPage({ teamId, onBack }) {
                           if (!isUsed && activeStep) handleAssignHero(activeStep, hero.id);
                         }}
                         title={`${hero.name}${scoutHit ? ` · Enemy pool (${scoutHit.totalWins}/${scoutHit.totalGames})` : ''}`}
-                        className={`group relative flex flex-col items-center rounded-lg p-1 text-center transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                          isUsed
-                            ? 'cursor-not-allowed opacity-25 grayscale'
-                            : 'hover:bg-white/5'
+                        className={`group relative flex flex-col items-center p-1 text-center transition-transform duration-150 active:scale-95 focus:outline-none ${
+                          isUsed ? 'cursor-not-allowed opacity-25 grayscale' : ''
                         }`}
                       >
                         <span
-                          className={`relative flex h-13 w-13 items-center justify-center rounded-full border-2 text-xs font-bold shadow-sm transition-transform group-hover:scale-105 ${roleClass} ${
+                          className={`relative flex h-13 w-13 items-center justify-center rounded-full border-2 text-xs font-bold shadow-sm transition-all group-hover:scale-105 group-hover:ring-2 group-hover:ring-white/30 group-focus-visible:ring-2 group-focus-visible:ring-accent ${roleClass} ${
                             isStaged ? 'ring-2 ring-accent ring-offset-2 ring-offset-canvas' : ''
                           }`}
                         >
@@ -1207,19 +1211,19 @@ export function LiveDraftPage({ teamId, onBack }) {
             </div>
 
             {/* Bottom Centered Action Bar */}
-            <div className="mt-3 flex flex-wrap items-center justify-center gap-2 border-t border-border-subtle pt-3">
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-2 border-t border-white/10 pt-3">
               {activeStep ? (
                 <>
                   <button
                     type="button"
                     disabled={!stagedHero}
                     onClick={() => stagedHero && handleAssignHero(activeStep, stagedHero.id)}
-                    className={`min-h-[44px] min-w-[180px] rounded-xl border px-6 text-sm font-bold tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40 ${
+                    className={`min-h-[44px] min-w-[200px] rounded-lg border px-6 font-display text-sm font-bold tracking-wider uppercase transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40 ${
                       activeStepIsBan
-                        ? 'border-rose-400/80 bg-rose-600/85 text-white hover:bg-rose-500'
+                        ? 'border-rose-400/80 bg-rose-600 text-white hover:bg-rose-500'
                         : isEnemyTurn
-                          ? 'border-amber-400/80 bg-amber-500 text-canvas hover:brightness-110'
-                          : 'border-cyan-400/80 bg-cyan-500 text-canvas hover:brightness-110'
+                          ? 'border-amber-300/80 bg-pick text-canvas hover:brightness-110'
+                          : 'border-blue-400/80 bg-blue-600 text-white hover:bg-blue-500'
                     }`}
                   >
                     {stagedHero
