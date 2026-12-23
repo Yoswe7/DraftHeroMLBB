@@ -234,42 +234,19 @@ function SidePickWing({
       ) : null}
 
       <div className={`mb-2 flex items-center justify-between gap-2 px-2 ${side === 'blue' ? 'lg:pl-3' : 'lg:pr-3'}`}>
-        <div className="flex items-center gap-1.5">
-          <span
-            className={`font-display text-xs font-bold uppercase tracking-wider ${
-              side === 'blue' ? 'text-blue-300' : 'text-red-300'
-            }`}
-          >
-            {side === 'blue' ? 'Blue Side' : 'Red Side'}
-          </span>
-          {isActiveSide ? (
-            <span
-              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider animate-turn-beacon ${
-                isEnemy
-                  ? 'bg-amber-400/20 text-amber-200'
-                  : side === 'blue'
-                    ? 'bg-blue-400/20 text-blue-200'
-                    : 'bg-red-400/20 text-red-200'
-              }`}
-            >
-              <span
-                aria-hidden="true"
-                className={`h-1.5 w-1.5 rounded-full ${
-                  isEnemy ? 'bg-amber-400' : side === 'blue' ? 'bg-blue-400' : 'bg-red-400'
-                }`}
-              />
-              {activeType === 'ban' ? 'Banning' : 'Picking'}
-            </span>
-          ) : null}
-        </div>
         <span
-          className={`truncate rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
-            isEnemy
-              ? 'border border-amber-400/50 bg-amber-500/15 text-amber-200'
-              : 'border border-blue-400/50 bg-blue-500/15 text-blue-200'
+          className={`font-display text-xs font-bold uppercase tracking-wider ${
+            side === 'blue' ? 'text-blue-300' : 'text-red-300'
           }`}
         >
-          {isEnemy ? `ENEMY · ${enemyTeamName}` : 'ALLY'}
+          {side === 'blue' ? 'Blue Side' : 'Red Side'}
+        </span>
+        <span
+          className={`truncate font-display text-[11px] font-bold uppercase tracking-wider ${
+            isEnemy ? 'text-amber-300' : 'text-blue-300'
+          }`}
+        >
+          {isEnemy ? `Enemy · ${enemyTeamName}` : 'Ally'}
         </span>
       </div>
 
