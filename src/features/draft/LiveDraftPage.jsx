@@ -218,7 +218,7 @@ function SidePickWing({
   return (
     <section
       aria-label={`${side === 'blue' ? 'Blue' : 'Red'} side picks`}
-      className={`flex flex-col justify-between px-2 py-2 lg:py-3 ${
+      className={`flex flex-col px-2 py-2 lg:py-3 ${
         side === 'blue'
           ? 'bg-gradient-to-r from-blue-950/55 via-blue-950/20 to-transparent lg:pl-0 lg:pr-2'
           : 'bg-gradient-to-l from-red-950/55 via-red-950/20 to-transparent lg:pr-0 lg:pl-2'
@@ -452,6 +452,7 @@ function DraftHeroRow({ entry, status, onBan, onOurs, onEnemy }) {
 export function LiveDraftPage({ teamId, onBack }) {
   const [heroSearch, setHeroSearch] = useState('');
   const [laneFilter, setLaneFilter] = useState('All');
+  const [centerTab, setCenterTab] = useState('grid');
   const [stagedHeroId, setStagedHeroId] = useState(null);
   const [suggestionTab, setSuggestionTab] = useState('pool');
   const [showPoolRef, setShowPoolRef] = useState(true);
@@ -1022,8 +1023,8 @@ export function LiveDraftPage({ teamId, onBack }) {
           </div>
         ) : null}
 
-        {/* Full-Bleed 3-Column In-Game Draft Arena */}
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[240px_minmax(0,1fr)_310px] xl:grid-cols-[265px_minmax(0,1fr)_340px]">
+        {/* Full-Bleed Symmetrical 3-Column In-Game Draft Arena */}
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[240px_minmax(0,1fr)_240px] xl:grid-cols-[265px_minmax(0,1fr)_265px]">
           {/* Left Wing: Blue Picks */}
           <SidePickWing
             side="blue"
@@ -1071,16 +1072,19 @@ export function LiveDraftPage({ teamId, onBack }) {
                 ) : null}
               </div>
 
-              <div className="flex flex-1 flex-wrap items-center gap-1" role="tablist" aria-label="Filter heroes by lane">
+              <div className="flex flex-1 flex-wrap items-center gap-1" role="tablist" aria-label="Filter heroes by lane or view Scout Suggestions">
                 {LANE_FILTERS.map((lane) => {
-                  const active = laneFilter === lane;
+                  const active = centerTab === 'grid' && laneFilter === lane;
                   return (
                     <button
                       key={lane}
                       type="button"
                       role="tab"
                       aria-selected={active}
-                      onClick={() => setLaneFilter(lane)}
+                      onClick={() => {
+                        setCenterTab('grid');
+                        setLaneFilter(lane);
+                      }}
                       className={`min-h-[36px] border-b-2 px-3 font-display text-xs font-bold tracking-wide uppercase transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                         active
                           ? (LANE_TAB_ACTIVE_CLASS[lane] ?? 'border-accent text-accent')
@@ -1091,8 +1095,202 @@ export function LiveDraftPage({ teamId, onBack }) {
                     </button>
                   );
                 })}
+
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={centerTab === 'scout'}
+                  onClick={() => setCenterTab('scout')}
+                  className={`ml-auto inline-flex min-h-[36px] items-center gap-1.5 border-b-2 px-3 font-display text-xs font-bold tracking-wide uppercase transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                    centerTab === 'scout'
+                      ? 'border-accent text-accent'
+                      : 'border-transparent text-amber-300/90 hover:text-amber-200'
+                  }`}
+                >
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Scout Suggestion</span>
+                  {insights.predictions.length > 0 ? (
+                    <span className="rounded bg-accent/20 px-1.5 py-0.5 text-[10px] font-bold text-accent tabular-nums">
+                      {insights.predictions.length}
+                    </span>
+                  ) : null}
+                </button>
               </div>
             </div>
+
+            {centerTab === 'scout' ? (
+              <div className="mt-3 flex flex-1 flex-col rounded-xl border border-accent/35 bg-surface/90">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-subtle px-3 py-2">
+                  <div className="flex items-center gap-1.5">
+                    <Sparkles className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+                    <h2 className="text-xs font-bold text-slate-50">
+                      Scout Suggestion · {getShortTurnLabel(activeStep, draft.enemySide)}
+                    </h2>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1">
+                    <span className="text-[10px] font-semibold uppercase tracking-wide text-muted">
+                      Open:
+                    </span>
+                    {CORE_LANES.map((lane) => {
+                      const open = insights.openLanes.includes(lane);
+                      return (
+                        <span
+                          key={lane}
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+                            open
+                              ? 'bg-accent/15 text-accent'
+                              : 'bg-surface-raised text-muted line-through opacity-50'
+                          }`}
+                        >
+                          {LANE_SHORT[lane]}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Tabs: Pool | Flex | Synergy */}
+                <div className="grid grid-cols-3 border-b border-border-subtle bg-canvas/40 text-xs font-semibold">
+                  {SUGGESTION_TABS.map((tab) => {
+                    const active = suggestionTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setSuggestionTab(tab.id)}
+                        className={`min-h-[38px] border-b-2 transition-colors ${
+                          active
+                            ? 'border-accent text-accent'
+                            : 'border-transparent text-muted hover:text-slate-100'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {!topSuggestion ? (
+                  <p className="px-4 py-12 text-center text-xs text-muted">
+                    No open scouting predictions left. Add hero stats on the Roster tab or switch to
+                    the Flex tab.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 gap-3 p-3 md:grid-cols-[280px_minmax(0,1fr)]">
+                    {/* #1 Featured Top Suggestion */}
+                    <div
+                      key={topSuggestion.heroId}
+                      className="animate-panel-reveal relative flex flex-col justify-between overflow-hidden rounded-lg border border-amber-400/55 bg-surface"
+                    >
+                      <div className="relative h-40 overflow-hidden">
+                        {!topHero.isUnknown ? (
+                          <img
+                            src={`/heroes/${topHero.id}.png`}
+                            alt=""
+                            aria-hidden="true"
+                            className="h-full w-full object-cover object-top opacity-75"
+                          />
+                        ) : null}
+                        <div
+                          aria-hidden="true"
+                          className="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/55 to-transparent"
+                        />
+                        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3">
+                          <div className="min-w-0">
+                            <div className="truncate font-display text-xl font-bold tracking-wide text-slate-50 uppercase">
+                              {topHero.name}
+                            </div>
+                            <div className="truncate text-xs font-medium text-slate-200 tabular-nums">
+                              {topSuggestion.playerIgn} · {LANE_SHORT[topSuggestion.lane] ?? topSuggestion.lane} ·{' '}
+                              <span className={getWinRateClass(topSuggestion.winRate)}>
+                                {formatPercent(topSuggestion.winRate)} WR ({topSuggestion.totalWins}/
+                                {topSuggestion.totalGames})
+                              </span>
+                            </div>
+                            {topSuggestion.pairedWith ? (
+                              <div className="mt-0.5 text-[11px] font-semibold text-amber-300">
+                                Synergy w/ {getHeroDisplay(topSuggestion.pairedWith).name} ({topSuggestion.pairCount}x)
+                              </div>
+                            ) : null}
+                          </div>
+                          <span className="shrink-0 rounded bg-amber-400 px-2 py-0.5 font-condensed text-2xl leading-none font-bold text-canvas tabular-nums">
+                            {formatPercent(topSuggestion.pickRate)}
+                          </span>
+                        </div>
+                      </div>
+
+                      {activeStep ? (
+                        <button
+                          type="button"
+                          onClick={() => handleAssignHero(activeStep, topSuggestion.heroId)}
+                          className={`w-full min-h-[40px] border-t font-display text-xs font-bold tracking-wider uppercase transition-colors ${
+                            activeStepIsBan
+                              ? 'border-rose-400/50 bg-rose-600/25 text-rose-100 hover:bg-rose-600/40'
+                              : isEnemyTurn
+                                ? 'border-amber-400/50 bg-amber-500/20 text-amber-100 hover:bg-amber-500/35'
+                                : 'border-cyan-400/50 bg-cyan-500/20 text-cyan-100 hover:bg-cyan-500/35'
+                          }`}
+                        >
+                          {activeStepIsBan ? `Ban ${topHero.name}` : `Lock ${topHero.name}`}
+                        </button>
+                      ) : null}
+                    </div>
+
+                    {/* #2-#5 Ranked Bars */}
+                    <div className="flex flex-col justify-center">
+                      {restSuggestions.length === 0 ? (
+                        <p className="rounded-lg border border-dashed border-border-subtle p-4 text-center text-xs text-muted">
+                          Only 1 open prediction matches this filter.
+                        </p>
+                      ) : (
+                        <ul className="space-y-2">
+                          {restSuggestions.map((item, idx) => {
+                            const hero = getHeroDisplay(item.heroId);
+                            const pctWidth = Math.max(12, Math.round((item.pickRate ?? 0) * 100));
+                            return (
+                              <li key={item.heroId}>
+                                <button
+                                  type="button"
+                                  disabled={!activeStep}
+                                  onClick={() => activeStep && handleAssignHero(activeStep, item.heroId)}
+                                  className="relative flex w-full min-h-[44px] items-center gap-2.5 overflow-hidden rounded-md border border-border-subtle bg-canvas/70 px-2.5 py-1.5 text-left transition-colors hover:border-accent/60 disabled:cursor-default"
+                                >
+                                  <span
+                                    aria-hidden="true"
+                                    style={{ transform: `scaleX(${pctWidth / 100})` }}
+                                    className="pointer-events-none absolute inset-y-0 left-0 w-full origin-left bg-accent/20 transition-transform duration-300 ease-out"
+                                  />
+                                  <span className="relative z-10 w-4 text-xs font-bold text-muted tabular-nums">
+                                    {idx + 2}
+                                  </span>
+                                  <HeroBadge heroId={item.heroId} size="sm" />
+                                  <div className="relative z-10 min-w-0 flex-1">
+                                    <div className="truncate text-xs font-semibold text-slate-100">
+                                      {hero.name}
+                                    </div>
+                                    <div className="truncate text-[11px] text-muted tabular-nums">
+                                      {item.playerIgn} · {formatPercent(item.winRate)} WR ({item.totalWins}/
+                                      {item.totalGames})
+                                    </div>
+                                  </div>
+                                  <span className="relative z-10 shrink-0 text-[11px] font-bold text-slate-300 uppercase">
+                                    {LANE_SHORT[item.lane] ?? item.lane}
+                                  </span>
+                                  <span className="relative z-10 shrink-0 font-condensed text-base font-bold text-slate-100 tabular-nums">
+                                    {formatPercent(item.pickRate)}
+                                  </span>
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <>
 
             {/* Scrollable Hero Picker Grid */}
             <div className="mt-3 max-h-[420px] overflow-y-auto pr-1">
@@ -1193,193 +1391,22 @@ export function LiveDraftPage({ teamId, onBack }) {
                 </span>
               )}
             </div>
+              </>
+            )}
           </section>
 
-          {/* Right Wing: Red Picks + Docked Scout Suggestion Card */}
-          <div className="flex flex-col gap-3">
-            <SidePickWing
-              side="red"
-              draft={draft}
-              isEnemy={draft.enemySide === 'red'}
-              enemyTeamName={data.team.tag || data.team.name}
-              activeStepId={activeStep?.id ?? null}
-              onSelectStep={(step) => setSelectedStepId(step.id)}
-              onClearSlot={handleClearSlot}
-              onChangePickLane={handleChangePickLane}
-              playerPools={poolForInference}
-            />
-
-            {/* Broadcast-Style Scout Suggestion Panel */}
-            <section
-              aria-label="Scout suggestions"
-              className="mx-2 overflow-hidden rounded-xl border border-accent/40 bg-surface lg:ml-0 lg:mr-3"
-            >
-              <div className="flex items-center justify-between gap-2 border-b border-border-subtle bg-surface px-3 py-2">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <Sparkles className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
-                  <h2 className="truncate text-xs font-bold text-slate-50">
-                    Scout Suggestion · {getShortTurnLabel(activeStep, draft.enemySide)}
-                  </h2>
-                </div>
-              </div>
-
-              {/* Tabs: Pool | Flex | Synergy */}
-              <div className="grid grid-cols-3 border-b border-border-subtle bg-surface/60 text-xs font-semibold">
-                {SUGGESTION_TABS.map((tab) => {
-                  const active = suggestionTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setSuggestionTab(tab.id)}
-                      className={`min-h-[36px] border-b-2 transition-colors ${
-                        active
-                          ? 'border-accent text-accent'
-                          : 'border-transparent text-muted hover:text-slate-100'
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Open lanes strip */}
-              <div className="flex flex-wrap items-center gap-1 border-b border-border-subtle/70 px-3 py-1.5">
-                <span className="text-[10px] font-semibold uppercase tracking-wide text-muted">
-                  Open:
-                </span>
-                {CORE_LANES.map((lane) => {
-                  const open = insights.openLanes.includes(lane);
-                  return (
-                    <span
-                      key={lane}
-                      className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
-                        open
-                          ? 'bg-accent/15 text-accent'
-                          : 'bg-surface-raised text-muted line-through opacity-50'
-                      }`}
-                    >
-                      {LANE_SHORT[lane]}
-                    </span>
-                  );
-                })}
-              </div>
-
-              {!topSuggestion ? (
-                <p className="px-3 py-6 text-center text-xs text-muted">
-                  No open scouting predictions left. Add hero stats on the Roster tab or switch to
-                  the Flex tab.
-                </p>
-              ) : (
-                <div className="p-2.5 space-y-2">
-                  {/* #1 Featured Top Suggestion (Broadcast Portrait Banner) */}
-                  <div
-                    key={topSuggestion.heroId}
-                    className="animate-panel-reveal relative overflow-hidden rounded-lg border border-amber-400/55 bg-surface"
-                  >
-                    <div className="relative h-28 overflow-hidden">
-                      {!topHero.isUnknown ? (
-                        <img
-                          src={`/heroes/${topHero.id}.png`}
-                          alt=""
-                          aria-hidden="true"
-                          className="h-full w-full object-cover object-top opacity-70"
-                        />
-                      ) : null}
-                      <div
-                        aria-hidden="true"
-                        className="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/60 to-transparent"
-                      />
-                      <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-2.5">
-                        <div className="min-w-0">
-                          <div className="truncate font-display text-lg font-bold tracking-wide text-slate-50 uppercase">
-                            {topHero.name}
-                          </div>
-                          <div className="truncate text-[11px] font-medium text-slate-200 tabular-nums">
-                            {topSuggestion.playerIgn} · {LANE_SHORT[topSuggestion.lane] ?? topSuggestion.lane} ·{' '}
-                            <span className={getWinRateClass(topSuggestion.winRate)}>
-                              {formatPercent(topSuggestion.winRate)} WR ({topSuggestion.totalWins}/
-                              {topSuggestion.totalGames})
-                            </span>
-                          </div>
-                          {topSuggestion.pairedWith ? (
-                            <div className="mt-0.5 text-[11px] font-semibold text-amber-300">
-                              Synergy w/ {getHeroDisplay(topSuggestion.pairedWith).name} ({topSuggestion.pairCount}x)
-                            </div>
-                          ) : null}
-                        </div>
-                        <span className="shrink-0 rounded bg-amber-400 px-2 py-0.5 font-condensed text-2xl leading-none font-bold text-canvas tabular-nums">
-                          {formatPercent(topSuggestion.pickRate)}
-                        </span>
-                      </div>
-                    </div>
-
-                    {activeStep ? (
-                      <button
-                        type="button"
-                        onClick={() => handleAssignHero(activeStep, topSuggestion.heroId)}
-                        className={`w-full min-h-[38px] border-t font-display text-xs font-bold tracking-wider uppercase transition-colors ${
-                          activeStepIsBan
-                            ? 'border-rose-400/50 bg-rose-600/25 text-rose-100 hover:bg-rose-600/40'
-                            : isEnemyTurn
-                              ? 'border-amber-400/50 bg-amber-500/20 text-amber-100 hover:bg-amber-500/35'
-                              : 'border-cyan-400/50 bg-cyan-500/20 text-cyan-100 hover:bg-cyan-500/35'
-                        }`}
-                      >
-                        {activeStepIsBan ? `Ban ${topHero.name}` : `Lock ${topHero.name}`}
-                      </button>
-                    ) : null}
-                  </div>
-
-                  {/* #2-#5 Ranked Bars */}
-                  {restSuggestions.length > 0 ? (
-                    <ul className="space-y-1.5">
-                      {restSuggestions.map((item, idx) => {
-                        const hero = getHeroDisplay(item.heroId);
-                        const pctWidth = Math.max(12, Math.round((item.pickRate ?? 0) * 100));
-                        return (
-                          <li key={item.heroId}>
-                            <button
-                              type="button"
-                              disabled={!activeStep}
-                              onClick={() => activeStep && handleAssignHero(activeStep, item.heroId)}
-                              className="relative flex w-full min-h-[38px] items-center gap-2 overflow-hidden rounded-md border border-border-subtle bg-surface px-2 py-1 text-left transition-colors hover:border-accent/60 disabled:cursor-default"
-                            >
-                              <span
-                                aria-hidden="true"
-                                style={{ transform: `scaleX(${pctWidth / 100})` }}
-                                className="pointer-events-none absolute inset-y-0 left-0 w-full origin-left bg-accent/20 transition-transform duration-300 ease-out"
-                              />
-                              <span className="relative z-10 w-4 text-[11px] font-bold text-muted tabular-nums">
-                                {idx + 2}
-                              </span>
-                              <HeroBadge heroId={item.heroId} size="sm" />
-                              <div className="relative z-10 min-w-0 flex-1">
-                                <div className="truncate text-xs font-semibold text-slate-100">
-                                  {hero.name}
-                                </div>
-                                <div className="truncate text-[10px] text-muted tabular-nums">
-                                  {item.playerIgn} · {formatPercent(item.winRate)} WR ({item.totalWins}/
-                                  {item.totalGames})
-                                </div>
-                              </div>
-                              <span className="relative z-10 shrink-0 text-[10px] font-bold text-slate-300 uppercase">
-                                {LANE_SHORT[item.lane] ?? item.lane}
-                              </span>
-                              <span className="relative z-10 shrink-0 text-xs font-bold text-slate-100 tabular-nums">
-                                {formatPercent(item.pickRate)}
-                              </span>
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  ) : null}
-                </div>
-              )}
-            </section>
-          </div>
+          {/* Right Wing: Red Picks (Aligned 1:1 with Blue Picks) */}
+          <SidePickWing
+            side="red"
+            draft={draft}
+            isEnemy={draft.enemySide === 'red'}
+            enemyTeamName={data.team.tag || data.team.name}
+            activeStepId={activeStep?.id ?? null}
+            onSelectStep={(step) => setSelectedStepId(step.id)}
+            onClearSlot={handleClearSlot}
+            onChangePickLane={handleChangePickLane}
+            playerPools={poolForInference}
+          />
         </div>
 
         {/* Collapsible Enemy Hero Pool Reference */}
