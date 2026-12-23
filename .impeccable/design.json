@@ -4,16 +4,17 @@
   "title": "Design System: DraftHero",
   "extensions": {
     "colorMeta": {
-      "canvas-abyss": { "role": "neutral", "displayName": "Canvas Abyss", "canonical": "#0b1120", "tonalRamp": ["#050811", "#0b1120", "#111a2e", "#17233b", "#24324d", "#475569", "#94a3b8", "#f1f5f9"] },
-      "surface-navy": { "role": "neutral", "displayName": "Surface Navy", "canonical": "#111a2e", "tonalRamp": ["#0b1120", "#111a2e", "#17233b", "#1e2d4d", "#2c4068", "#4f6690", "#94a3b8", "#e2e8f0"] },
+      "canvas-abyss": { "role": "neutral", "displayName": "Canvas Abyss", "canonical": "#07090f", "tonalRamp": ["#040508", "#07090f", "#0d121c", "#141c2b", "#222c3f", "#475569", "#94a3b8", "#f1f5f9"] },
+      "surface-navy": { "role": "neutral", "displayName": "Surface Navy", "canonical": "#0d121c", "tonalRamp": ["#07090f", "#0d121c", "#141c2b", "#1b263b", "#283754", "#4f6690", "#94a3b8", "#e2e8f0"] },
       "tactical-cyan": { "role": "primary", "displayName": "Tactical Cyan", "canonical": "#22d3ee", "tonalRamp": ["#083344", "#0e7490", "#06b6d4", "#22d3ee", "#67e8f9", "#a5f3fc", "#cffafe", "#ecfeff"] },
       "priority-gold": { "role": "secondary", "displayName": "Priority Gold", "canonical": "#fbbf24", "tonalRamp": ["#451a03", "#92400e", "#d97706", "#f59e0b", "#fbbf24", "#fcd34d", "#fde68a", "#fef3c7"] },
       "victory-emerald": { "role": "tertiary", "displayName": "Victory Emerald", "canonical": "#34d399", "tonalRamp": ["#022c22", "#065f46", "#059669", "#10b981", "#34d399", "#6ee7b7", "#a7f3d0", "#d1fae5"] },
-      "ban-crimson": { "role": "tertiary", "displayName": "Ban Crimson", "canonical": "#f87171", "tonalRamp": ["#450a0a", "#991b1b", "#dc2626", "#ef4444", "#f87171", "#fca5a5", "#fecaca", "#fee2e2"] }
+      "ban-crimson": { "role": "tertiary", "displayName": "Ban Crimson", "canonical": "#f43f5e", "tonalRamp": ["#4c0519", "#881337", "#be123c", "#e11d48", "#f43f5e", "#fb7185", "#fda4af", "#ffe4e6"] }
     },
     "typographyMeta": {
-      "display": { "displayName": "Display", "purpose": "Page titles and team headers." },
-      "headline": { "displayName": "Headline", "purpose": "Section headers and player IGNs." },
+      "display": { "displayName": "Display (Chakra Petch)", "purpose": "Page titles, team headers, and draft headings." },
+      "condensed": { "displayName": "Condensed (Barlow Condensed)", "purpose": "Draft slot indices, monograms, and featured percentages." },
+      "headline": { "displayName": "Headline (Chakra Petch)", "purpose": "Section headers and player IGNs." },
       "body": { "displayName": "Body", "purpose": "Scouting notes, match rows, and inputs." },
       "label": { "displayName": "Label", "purpose": "Lane chips, tabular WR/Pick stats, and draft slot indices." }
     },

@@ -2,25 +2,31 @@
 name: DraftHero
 description: Offline-first MLBB tournament scouting and broadcast-style live draft design system.
 colors:
-  canvas-abyss: "#0b1120"
-  surface-navy: "#111a2e"
-  surface-elevated: "#17233b"
-  border-slate: "#24324d"
+  canvas-abyss: "#07090f"
+  surface-navy: "#0d121c"
+  surface-elevated: "#141c2b"
+  border-slate: "#222c3f"
   tactical-cyan: "#22d3ee"
   victory-emerald: "#34d399"
-  ban-crimson: "#f87171"
+  ban-crimson: "#f43f5e"
   priority-gold: "#fbbf24"
   muted-steel: "#94a3b8"
   ink-primary: "#f1f5f9"
 typography:
   display:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "Chakra Petch, system-ui, -apple-system, sans-serif"
     fontSize: "1.25rem"
     fontWeight: 700
     lineHeight: 1.2
     letterSpacing: "-0.025em"
+  condensed:
+    fontFamily: "Barlow Condensed, system-ui, -apple-system, sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 700
+    lineHeight: 1.1
+    letterSpacing: "0.02em"
   headline:
-    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+    fontFamily: "Chakra Petch, system-ui, -apple-system, sans-serif"
     fontSize: "1rem"
     fontWeight: 700
     lineHeight: 1.3
@@ -121,7 +127,8 @@ The palette pairs a deep slate-navy foundation with four high-signal tactical ac
 
 ## Typography
 
-**Display Font:** `system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`
+**Display Font:** `Chakra Petch` (self-hosted in `public/fonts/`, with `system-ui` fallback)
+**Condensed Numerals/Callouts:** `Barlow Condensed` (self-hosted in `public/fonts/`, for `P1–P10` slot indices, team monograms, and featured pick percentages)
 **Body Font:** `system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`
 **Tabular Data:** System sans with `font-variant-numeric: tabular-nums` on all percentages, KDA, and draft slot indices.
 
