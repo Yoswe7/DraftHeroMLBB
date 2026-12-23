@@ -488,12 +488,12 @@ export function LiveDraftPage({ teamId, onBack }) {
   }, [selectedStepId, nextStep]);
 
   useEffect(() => {
-    if (!timerRunning || !activeStep) return undefined;
+    if (!timerDuration || !timerRunning || !activeStep) return undefined;
     const id = window.setInterval(() => {
       setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => window.clearInterval(id);
-  }, [timerRunning, activeStep]);
+  }, [timerDuration, timerRunning, activeStep]);
 
   const usedHeroIds = useMemo(() => getUsedHeroIds(draft), [draft]);
 
@@ -880,7 +880,7 @@ export function LiveDraftPage({ teamId, onBack }) {
             <div className="flex items-center gap-1.5" aria-label="Draft turn timer">
               <Timer
                 className={`h-4 w-4 shrink-0 ${
-                  !activeStep
+                  !timerDuration || !activeStep
                     ? 'text-muted'
                     : secondsLeft <= 5
                       ? 'text-loss animate-turn-beacon'
@@ -890,47 +890,51 @@ export function LiveDraftPage({ teamId, onBack }) {
                 }`}
                 aria-hidden="true"
               />
-              <span
-                className={`min-w-[40px] font-condensed text-2xl leading-none font-bold tabular-nums ${
-                  !activeStep
-                    ? 'text-muted'
-                    : secondsLeft <= 5
-                      ? 'text-loss animate-turn-beacon'
-                      : secondsLeft <= 10
-                        ? 'text-pick'
-                        : 'text-slate-50'
-                }`}
-              >
-                0:{String(secondsLeft).padStart(2, '0')}
-              </span>
-              <button
-                type="button"
-                disabled={!activeStep}
-                onClick={() => {
-                  if (secondsLeft === 0) setSecondsLeft(timerDuration);
-                  setTimerRunning((v) => !v);
-                }}
-                aria-label={timerRunning ? 'Pause draft timer' : 'Start draft timer'}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border-subtle bg-surface text-slate-100 hover:border-accent/60 disabled:opacity-40"
-              >
-                {timerRunning ? (
-                  <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : (
-                  <Play className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setTimerRunning(false);
-                  setSecondsLeft(timerDuration);
-                }}
-                aria-label="Reset turn timer"
-                title="Reset turn timer"
-                className="inline-flex h-8 items-center rounded-md border border-border-subtle bg-surface px-1.5 text-[11px] font-bold text-muted hover:text-slate-100"
-              >
-                <RotateCcw className="h-3 w-3" aria-hidden="true" />
-              </button>
+              {timerDuration > 0 ? (
+                <>
+                  <span
+                    className={`min-w-[40px] font-condensed text-2xl leading-none font-bold tabular-nums ${
+                      !activeStep
+                        ? 'text-muted'
+                        : secondsLeft <= 5
+                          ? 'text-loss animate-turn-beacon'
+                          : secondsLeft <= 10
+                            ? 'text-pick'
+                            : 'text-slate-50'
+                    }`}
+                  >
+                    0:{String(secondsLeft).padStart(2, '0')}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={!activeStep}
+                    onClick={() => {
+                      if (secondsLeft === 0) setSecondsLeft(timerDuration);
+                      setTimerRunning((v) => !v);
+                    }}
+                    aria-label={timerRunning ? 'Pause draft timer' : 'Start draft timer'}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border-subtle bg-surface text-slate-100 hover:border-accent/60 disabled:opacity-40"
+                  >
+                    {timerRunning ? (
+                      <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTimerRunning(false);
+                      setSecondsLeft(timerDuration);
+                    }}
+                    aria-label="Reset turn timer"
+                    title="Reset turn timer"
+                    className="inline-flex h-8 items-center rounded-md border border-border-subtle bg-surface px-1.5 text-[11px] font-bold text-muted hover:text-slate-100"
+                  >
+                    <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                </>
+              ) : null}
               <select
                 aria-label="Turn timer duration"
                 value={timerDuration}
@@ -942,6 +946,7 @@ export function LiveDraftPage({ teamId, onBack }) {
                 }}
                 className="min-h-[32px] rounded-md border border-border-subtle bg-surface px-1.5 text-[11px] font-bold text-muted focus-visible:border-accent focus-visible:outline-none"
               >
+                <option value={0}>Timer: Off</option>
                 <option value={30}>30s</option>
                 <option value={45}>45s</option>
                 <option value={60}>60s</option>
