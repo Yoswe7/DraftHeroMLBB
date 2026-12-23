@@ -211,10 +211,6 @@ function SidePickWing({
 }) {
   const picks = side === 'blue' ? draft.bluePicks : draft.redPicks;
   const pickNumbers = side === 'blue' ? BLUE_PICK_NUMBERS : RED_PICK_NUMBERS;
-  const wingBg =
-    side === 'blue'
-      ? 'border-blue-500/35 bg-gradient-to-b from-blue-950/45 via-surface to-canvas'
-      : 'border-red-500/35 bg-gradient-to-b from-red-950/45 via-surface to-canvas';
   const activeRing = isEnemy
     ? 'border-amber-400 bg-amber-500/20 ring-2 ring-amber-400/45 animate-turn-beacon'
     : 'border-blue-400 bg-blue-500/20 ring-2 ring-blue-400/45 animate-turn-beacon';
