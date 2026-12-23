@@ -197,7 +197,7 @@ function AppShell({ updateAvailable = false, onApplyUpdate }) {
                   className="fill-accent"
                 />
               </svg>
-              <span>MLBB Scout</span>
+              <span>DraftHero</span>
             </a>
 
             <div className="flex items-center gap-2">

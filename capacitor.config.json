@@ -1,6 +1,6 @@
 {
   "appId": "com.mlbbscout.app",
-  "appName": "MLBB Scout",
+  "appName": "DraftHero",
   "webDir": "dist",
   "server": {
     "androidScheme": "https"

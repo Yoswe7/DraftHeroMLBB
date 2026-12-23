@@ -36,8 +36,8 @@ export default defineConfig({
       // Prompt instead of autoUpdate so a new build never reloads mid-draft.
       registerType: 'prompt',
       manifest: {
-        name: 'MLBB Scout',
-        short_name: 'MLBB Scout',
+        name: 'DraftHero',
+        short_name: 'DraftHero',
         description: 'Offline-first MLBB tournament scouting and live draft helper',
         display: 'standalone',
         theme_color: '#0b1120',

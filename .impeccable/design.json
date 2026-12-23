@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-23T20:52:00+08:00",
+  "title": "Design System: DraftHero",
+  "extensions": {
+    "colorMeta": {
+      "canvas-abyss": { "role": "neutral", "displayName": "Canvas Abyss", "canonical": "#0b1120", "tonalRamp": ["#050811", "#0b1120", "#111a2e", "#17233b", "#24324d", "#475569", "#94a3b8", "#f1f5f9"] },
+      "surface-navy": { "role": "neutral", "displayName": "Surface Navy", "canonical": "#111a2e", "tonalRamp": ["#0b1120", "#111a2e", "#17233b", "#1e2d4d", "#2c4068", "#4f6690", "#94a3b8", "#e2e8f0"] },
+      "tactical-cyan": { "role": "primary", "displayName": "Tactical Cyan", "canonical": "#22d3ee", "tonalRamp": ["#083344", "#0e7490", "#06b6d4", "#22d3ee", "#67e8f9", "#a5f3fc", "#cffafe", "#ecfeff"] },
+      "priority-gold": { "role": "secondary", "displayName": "Priority Gold", "canonical": "#fbbf24", "tonalRamp": ["#451a03", "#92400e", "#d97706", "#f59e0b", "#fbbf24", "#fcd34d", "#fde68a", "#fef3c7"] },
+      "victory-emerald": { "role": "tertiary", "displayName": "Victory Emerald", "canonical": "#34d399", "tonalRamp": ["#022c22", "#065f46", "#059669", "#10b981", "#34d399", "#6ee7b7", "#a7f3d0", "#d1fae5"] },
+      "ban-crimson": { "role": "tertiary", "displayName": "Ban Crimson", "canonical": "#f87171", "tonalRamp": ["#450a0a", "#991b1b", "#dc2626", "#ef4444", "#f87171", "#fca5a5", "#fecaca", "#fee2e2"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Page titles and team headers." },
+      "headline": { "displayName": "Headline", "purpose": "Section headers and player IGNs." },
+      "body": { "displayName": "Body", "purpose": "Scouting notes, match rows, and inputs." },
+      "label": { "displayName": "Label", "purpose": "Lane chips, tabular WR/Pick stats, and draft slot indices." }
+    },
+    "shadows": [
+      { "name": "popover", "value": "0 10px 15px -3px rgba(0, 0, 0, 0.45)", "purpose": "HeroAutocomplete listbox overlay only." }
+    ],
+    "motion": [
+      { "name": "color-transition", "value": "150ms cubic-bezier(0.4, 0, 0.2, 1)", "purpose": "Instant hover/focus/ban-state feedback." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary action CTA (+ New Team, Export JSON).",
+      "html": "<button class=\"ds-btn-primary\">+ New Team</button>",
+      "css": ".ds-btn-primary { min-height: 40px; padding: 10px 16px; border-radius: 8px; border: none; background: var(--color-accent, #22d3ee); color: var(--color-canvas, #0b1120); font-size: 14px; font-weight: 600; cursor: pointer; transition: filter 0.15s; } .ds-btn-primary:hover { filter: brightness(1.1); } .ds-btn-primary:focus-visible { outline: 2px solid #22d3ee; outline-offset: 2px; }"
+    },
+    {
+      "name": "Draft Lock Button",
+      "kind": "button",
+      "refersTo": "button-draft-lock",
+      "description": "Enemy turn lock-in CTA on the center hero picker.",
+      "html": "<button class=\"ds-btn-lock\">Lock In Hayabusa</button>",
+      "css": ".ds-btn-lock { min-height: 44px; padding: 10px 24px; border-radius: 12px; border: 1px solid rgba(251, 191, 36, 0.8); background: var(--color-pick, #fbbf24); color: var(--color-canvas, #0b1120); font-size: 14px; font-weight: 700; cursor: pointer; transition: filter 0.15s; } .ds-btn-lock:hover { filter: brightness(1.1); } .ds-btn-lock:focus-visible { outline: 2px solid #22d3ee; outline-offset: 2px; }"
+    },
+    {
+      "name": "Search Input",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Hero alias and team filter input.",
+      "html": "<input class=\"ds-input\" type=\"search\" placeholder=\"Search hero (yz, haya, bene...)\" />",
+      "css": ".ds-input { min-height: 40px; width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--color-border-subtle, #24324d); background: var(--color-canvas, #0b1120); color: #f1f5f9; font-size: 14px; } .ds-input::placeholder { color: var(--color-muted, #94a3b8); } .ds-input:focus { outline: none; border-color: var(--color-accent, #22d3ee); }"
+    },
+    {
+      "name": "Team Scout Card",
+      "kind": "card",
+      "refersTo": "card-surface",
+      "description": "Primary enemy team summary container.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-title\">Team Echo <span class=\"ds-pill\">Local</span></div><div class=\"ds-card-meta\">2 players · 1 match</div></div>",
+      "css": ".ds-card { padding: 16px; border-radius: 12px; border: 1px solid var(--color-border-subtle, #24324d); background: var(--color-surface, #111a2e); color: #f1f5f9; } .ds-card-title { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; } .ds-card-meta { margin-top: 6px; font-size: 12px; color: var(--color-muted, #94a3b8); font-variant-numeric: tabular-nums; } .ds-pill { padding: 2px 8px; border-radius: 9999px; border: 1px solid rgba(34, 211, 238, 0.35); background: rgba(34, 211, 238, 0.1); color: #22d3ee; font-size: 11px; font-weight: 600; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Broadcast Command Desk",
+    "overview": "DraftHero is an operational esports-utility interface designed for dark tournament venues, backstage prep rooms, and mobile screens under a 30-second draft timer. Rather than decorative gradients or heavy shadows, the system relies on crisp 1px structural borders, tonal navy layering, and unmistakable semantic color coding so a coach can read enemy hero pools, open lanes, and ban/pick states in a single glance.",
+    "keyCharacteristics": [
+      "Dark-only (color-scheme: dark) low-glare arena slate canvas (#0b1120) with high-contrast text (#f1f5f9).",
+      "Tabular numerals (font-variant-numeric: tabular-nums) enforced globally on all win rates, pick rates, and (W/G) counts.",
+      "Touch-first mobile ergonomics (touch-action: manipulation, >=40px interactive targets, safe-area padding pt-safe/pb-safe).",
+      "Broadcast 3-column tournament draft arena (Blue Picks | Hero Grid | Red Picks + Scout Suggestion)."
+    ],
+    "rules": [
+      { "name": "The Semantic Signal Rule", "body": "Cyan means Ally/System action, Gold means Enemy/Priority pick, Emerald means >=55% WR or active sync, and Crimson means Ban or <45% WR—never mix these meanings decoratively.", "section": "colors" },
+      { "name": "The Tabular Alignment Rule", "body": "Every percentage, match count (W/G), and draft slot index (P1-P10) uses tabular-nums so columns never jitter when live +1W / +1L or draft states update.", "section": "typography" },
+      { "name": "The Border-Over-Shadow Rule", "body": "Panels declare depth once with a 1px #24324d border and surface step; active draft turns add a crisp 2px accent ring (ring-2) instead of glowing drop-shadows.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do show (W/G) sample sizes alongside every win rate and pick rate.",
+      "Do keep all Live Draft interactive controls >=40px tall for fast mobile thumb taps.",
+      "Do fall back to role-colored hero initials (HeroBadge) whenever a portrait PNG is absent.",
+      "Do persist env(safe-area-inset-top) / env(safe-area-inset-bottom) padding for mobile notches and Capacitor Android."
+    ],
+    "donts": [
+      "Don't import recharts or trigger network calls inside LiveDraftPage.",
+      "Don't use window.confirm or window.alert—use inline confirmations.",
+      "Don't use hotlinked remote hero portraits that break or stall offline.",
+      "Don't auto-reload the service worker (registerType: 'autoUpdate') mid-draft; keep registerType: 'prompt'."
+    ]
+  }
+}
