@@ -154,8 +154,7 @@ function getTurnBanner(step, enemySide) {
   if (!step) return 'Draft Complete';
   const sideName = step.side === enemySide ? 'Enemy Team' : 'Ally Team';
   const action = step.type === 'ban' ? 'Ban' : 'Pick';
-  const arrow = step.side === 'blue' ? `<<< ${sideName} ${action}` : `${sideName} ${action} >>>`;
-  return arrow;
+  return step.side === 'blue' ? `<<< ${sideName} ${action}` : `${sideName} ${action} >>>`;
 }
 
 function getShortTurnLabel(step, enemySide) {
@@ -223,21 +222,25 @@ function SidePickWing({
   return (
     <section
       aria-label={`${side === 'blue' ? 'Blue' : 'Red'} side picks`}
-      className={`rounded-xl border p-2.5 ${wingBg}`}
+      className={`flex flex-col justify-between px-2 py-2 lg:py-3 ${
+        side === 'blue'
+          ? 'bg-gradient-to-r from-blue-950/55 via-blue-950/20 to-transparent lg:pl-0 lg:pr-2'
+          : 'bg-gradient-to-l from-red-950/55 via-red-950/20 to-transparent lg:pr-0 lg:pl-2'
+      }`}
     >
-      <div className="mb-2 flex items-center justify-between gap-2 px-1">
+      <div className={`mb-2 flex items-center justify-between gap-2 px-2 ${side === 'blue' ? 'lg:pl-3' : 'lg:pr-3'}`}>
         <span
-          className={`text-[11px] font-bold uppercase tracking-wider ${
-            side === 'blue' ? 'text-cyan-300' : 'text-rose-300'
+          className={`font-display text-xs font-bold uppercase tracking-wider ${
+            side === 'blue' ? 'text-blue-300' : 'text-red-300'
           }`}
         >
-          {side === 'blue' ? 'Blue Picks' : 'Red Picks'}
+          {side === 'blue' ? 'Blue Side' : 'Red Side'}
         </span>
         <span
           className={`truncate rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
             isEnemy
               ? 'border border-amber-400/50 bg-amber-500/15 text-amber-200'
-              : 'border border-cyan-400/50 bg-cyan-500/15 text-cyan-200'
+              : 'border border-blue-400/50 bg-blue-500/15 text-blue-200'
           }`}
         >
           {isEnemy ? `ENEMY · ${enemyTeamName}` : 'ALLY'}
@@ -256,16 +259,20 @@ function SidePickWing({
           return (
             <div
               key={`${step.id}-${hero?.id ?? 'empty'}`}
-              className={`relative flex min-h-[58px] items-center gap-2 overflow-hidden rounded-lg border px-2.5 py-1.5 transition-colors duration-150 ${
-                hero ? 'animate-draft-lock' : ''
-              } ${
+              className={`relative flex min-h-[68px] items-center gap-2 overflow-hidden border-y border-white/10 px-3 py-2 transition-colors duration-150 ${
+                side === 'blue'
+                  ? 'rounded-r-lg border-r lg:border-l-0'
+                  : 'rounded-l-lg border-l lg:border-r-0'
+              } ${hero ? 'animate-draft-lock' : ''} ${
                 isSelected
                   ? activeRing
                   : hero
                     ? isEnemy
-                      ? 'border-amber-400/55 bg-surface'
-                      : 'border-blue-400/45 bg-surface'
-                    : 'border-border-subtle/80 bg-canvas/55'
+                      ? 'border-amber-400/55 bg-surface/85'
+                      : 'border-blue-400/45 bg-surface/85'
+                    : side === 'blue'
+                      ? 'bg-blue-950/25 hover:bg-blue-950/40'
+                      : 'bg-red-950/25 hover:bg-red-950/40'
               }`}
             >
               {hero && !hero.isUnknown ? (
@@ -808,11 +815,11 @@ export function LiveDraftPage({ teamId, onBack }) {
         </div>
       </div>
 
-      {/* Broadcast Tournament Header: Blue Bans | Match Meta + Event Map | Red Bans */}
-      <header className="border-b border-border-subtle bg-surface/90 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-[1680px] flex-col gap-2.5 px-3 py-2.5 lg:flex-row lg:items-center lg:justify-between lg:px-4">
+      {/* In-Game Broadcast Header: Blue Bans | Center Crest (Clock + Map) | Red Bans */}
+      <header className="border-b border-white/10 bg-gradient-to-r from-blue-950/60 via-surface/95 to-red-950/60 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-[1680px] flex-col gap-2.5 px-3 py-2 lg:flex-row lg:items-center lg:justify-between lg:px-4">
           {/* Left: Blue Bans + Turn Banner */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2.5">
             <div className="flex items-center gap-1.5" aria-label="Blue side bans">
               {draft.blueBans.map((heroId, idx) => {
                 const step = findStep('blue', 'ban', idx);
@@ -828,28 +835,29 @@ export function LiveDraftPage({ teamId, onBack }) {
                 );
               })}
             </div>
-            <span
-              className={`rounded-full border px-3 py-1 text-xs font-bold tracking-wide ${
-                !activeStep
-                  ? 'border-win/50 bg-win/15 text-win'
-                  : isEnemyTurn
-                    ? 'border-amber-400/60 bg-amber-500/15 text-amber-200'
-                    : 'border-cyan-400/60 bg-cyan-500/15 text-cyan-200'
-              }`}
-            >
-              {getTurnBanner(activeStep, draft.enemySide)}
-            </span>
+            {!activeStep || activeStep.side === 'blue' ? (
+              <span
+                className={`font-display rounded-md border px-3 py-1 text-xs font-bold tracking-wider uppercase ${
+                  !activeStep
+                    ? 'border-win/50 bg-win/15 text-win'
+                    : isEnemyTurn
+                      ? 'border-amber-400/60 bg-amber-500/15 text-amber-200'
+                      : 'border-blue-400/60 bg-blue-500/15 text-blue-200'
+                }`}
+              >
+                {getTurnBanner(activeStep, draft.enemySide)}
+              </span>
+            ) : null}
           </div>
 
-          {/* Center: Series, Game, and Event Map */}
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border-subtle bg-canvas/80 px-2.5 py-1.5">
-            <label className="flex items-center gap-1.5 text-xs">
-              <span className="font-semibold text-muted">Series</span>
+          {/* Center: In-Game Draft Clock & Match/Map Crest */}
+          <div className="flex flex-wrap items-center justify-center gap-2.5 rounded-lg border border-white/10 bg-canvas/85 px-3 py-1.5">
+            <label className="flex items-center gap-1 text-xs">
               <select
                 aria-label="Series format"
                 value={draft.seriesFormat}
                 onChange={(e) => handleMetaPatch({ seriesFormat: e.target.value, gameNumber: 1 })}
-                className="min-h-[34px] rounded-md border border-border-subtle bg-surface px-2 text-xs font-bold text-slate-100 focus-visible:border-accent focus-visible:outline-none"
+                className="min-h-[30px] rounded border border-border-subtle bg-surface px-1.5 font-display text-xs font-bold text-slate-100 focus-visible:border-accent focus-visible:outline-none"
               >
                 {SERIES_FORMATS.map((fmt) => (
                   <option key={fmt} value={fmt}>
@@ -859,13 +867,12 @@ export function LiveDraftPage({ teamId, onBack }) {
               </select>
             </label>
 
-            <label className="flex items-center gap-1.5 text-xs">
-              <span className="font-semibold text-muted">Game</span>
+            <label className="flex items-center gap-1 text-xs">
               <select
                 aria-label="Game number"
                 value={Math.min(draft.gameNumber, maxGames)}
                 onChange={(e) => handleMetaPatch({ gameNumber: Number(e.target.value) })}
-                className="min-h-[34px] rounded-md border border-border-subtle bg-surface px-2 text-xs font-bold text-slate-100 tabular-nums focus-visible:border-accent focus-visible:outline-none"
+                className="min-h-[30px] rounded border border-border-subtle bg-surface px-1.5 font-display text-xs font-bold text-slate-100 tabular-nums focus-visible:border-accent focus-visible:outline-none"
               >
                 {Array.from({ length: maxGames }, (_, i) => i + 1).map((num) => (
                   <option key={num} value={num}>
@@ -893,7 +900,7 @@ export function LiveDraftPage({ teamId, onBack }) {
               {timerDuration > 0 ? (
                 <>
                   <span
-                    className={`min-w-[40px] font-condensed text-2xl leading-none font-bold tabular-nums ${
+                    className={`min-w-[44px] text-center font-condensed text-3xl leading-none font-bold tabular-nums ${
                       !activeStep
                         ? 'text-muted'
                         : secondsLeft <= 5
@@ -913,12 +920,12 @@ export function LiveDraftPage({ teamId, onBack }) {
                       setTimerRunning((v) => !v);
                     }}
                     aria-label={timerRunning ? 'Pause draft timer' : 'Start draft timer'}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border-subtle bg-surface text-slate-100 hover:border-accent/60 disabled:opacity-40"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded border border-border-subtle bg-surface text-slate-100 hover:border-accent/60 disabled:opacity-40"
                   >
                     {timerRunning ? (
-                      <Pause className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Pause className="h-3 w-3" aria-hidden="true" />
                     ) : (
-                      <Play className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Play className="h-3 w-3" aria-hidden="true" />
                     )}
                   </button>
                   <button
@@ -929,7 +936,7 @@ export function LiveDraftPage({ teamId, onBack }) {
                     }}
                     aria-label="Reset turn timer"
                     title="Reset turn timer"
-                    className="inline-flex h-8 items-center rounded-md border border-border-subtle bg-surface px-1.5 text-[11px] font-bold text-muted hover:text-slate-100"
+                    className="inline-flex h-7 items-center rounded border border-border-subtle bg-surface px-1.5 text-[11px] font-bold text-muted hover:text-slate-100"
                   >
                     <RotateCcw className="h-3 w-3" aria-hidden="true" />
                   </button>
@@ -944,7 +951,7 @@ export function LiveDraftPage({ teamId, onBack }) {
                   setSecondsLeft(nextDur);
                   setTimerRunning(false);
                 }}
-                className="min-h-[32px] rounded-md border border-border-subtle bg-surface px-1.5 text-[11px] font-bold text-muted focus-visible:border-accent focus-visible:outline-none"
+                className="min-h-[28px] rounded border border-border-subtle bg-surface px-1.5 text-[11px] font-bold text-muted focus-visible:border-accent focus-visible:outline-none"
               >
                 <option value={0}>Timer: Off</option>
                 <option value={30}>30s</option>
@@ -957,12 +964,11 @@ export function LiveDraftPage({ teamId, onBack }) {
 
             <label className="flex items-center gap-1.5 text-xs">
               <Compass className={`h-4 w-4 shrink-0 ${mapTheme.accent}`} aria-hidden="true" />
-              <span className={`font-semibold ${mapTheme.accent}`}>Map</span>
               <select
                 aria-label="Event map"
                 value={draft.eventMap}
                 onChange={(e) => handleMetaPatch({ eventMap: e.target.value })}
-                className={`min-h-[34px] rounded-md border px-2 text-xs font-bold transition-colors focus-visible:border-accent focus-visible:outline-none ${mapTheme.badge}`}
+                className={`min-h-[30px] rounded border px-2 font-display text-xs font-bold transition-colors focus-visible:border-accent focus-visible:outline-none ${mapTheme.badge}`}
               >
                 {EVENT_MAPS.map((map) => (
                   <option key={map.id} value={map.id} className="bg-canvas text-slate-100">
@@ -973,42 +979,55 @@ export function LiveDraftPage({ teamId, onBack }) {
             </label>
           </div>
 
-          {/* Right: Red Bans (5..1 mirrored broadcast style) */}
-          <div className="flex items-center gap-1.5 self-end lg:self-auto" aria-label="Red side bans">
-            {[4, 3, 2, 1, 0].map((idx) => {
-              const step = findStep('red', 'ban', idx);
-              return (
-                <BanCircle
-                  key={step.id}
-                  side="red"
-                  index={idx}
-                  heroId={draft.redBans[idx]}
-                  isActive={activeStep?.id === step.id}
-                  onClick={() => setSelectedStepId(step.id)}
-                />
-              );
-            })}
+          {/* Right: Red Turn Banner + Red Bans (5..1 mirrored broadcast style) */}
+          <div className="flex flex-wrap items-center justify-end gap-2.5 self-end lg:self-auto" aria-label="Red side bans">
+            {activeStep && activeStep.side === 'red' ? (
+              <span
+                className={`font-display rounded-md border px-3 py-1 text-xs font-bold tracking-wider uppercase ${
+                  isEnemyTurn
+                    ? 'border-amber-400/60 bg-amber-500/15 text-amber-200'
+                    : 'border-red-400/60 bg-red-500/15 text-red-200'
+                }`}
+              >
+                {getTurnBanner(activeStep, draft.enemySide)}
+              </span>
+            ) : null}
+            <div className="flex items-center gap-1.5">
+              {[4, 3, 2, 1, 0].map((idx) => {
+                const step = findStep('red', 'ban', idx);
+                return (
+                  <BanCircle
+                    key={step.id}
+                    side="red"
+                    index={idx}
+                    heroId={draft.redBans[idx]}
+                    isActive={activeStep?.id === step.id}
+                    onClick={() => setSelectedStepId(step.id)}
+                  />
+                );
+              })}
+            </div>
           </div>
         </div>
 
         {/* Tactical Map Hint */}
-        <div className="border-t border-border-subtle/60 bg-canvas/50 px-3 py-1 text-center text-[11px] text-muted">
+        <div className="border-t border-white/5 bg-canvas/55 px-3 py-1 text-center text-[11px] text-muted">
           <span className={`font-semibold ${mapTheme.accent}`}>{currentMap.name}:</span> {currentMap.hint}
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1680px] space-y-5 px-3 pt-3 sm:px-4">
+      <main className="mx-auto max-w-[1680px] space-y-5 pt-2">
         {actionError ? (
           <div
             role="alert"
-            className="rounded-lg border border-loss/50 bg-loss/10 px-3 py-2 text-xs text-rose-200"
+            className="mx-3 rounded-lg border border-loss/50 bg-loss/10 px-3 py-2 text-xs text-rose-200 sm:mx-4"
           >
             {actionError}
           </div>
         ) : null}
 
-        {/* 3-Column Broadcast Arena */}
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[225px_minmax(0,1fr)_310px] xl:grid-cols-[250px_minmax(0,1fr)_340px]">
+        {/* Full-Bleed 3-Column In-Game Draft Arena */}
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[240px_minmax(0,1fr)_310px] xl:grid-cols-[265px_minmax(0,1fr)_340px]">
           {/* Left Wing: Blue Picks */}
           <SidePickWing
             side="blue"
@@ -1022,12 +1041,12 @@ export function LiveDraftPage({ teamId, onBack }) {
             playerPools={poolForInference}
           />
 
-          {/* Center Stage: Role Filter + Search + Circular Hero Grid + Lock In CTA */}
+          {/* Center Stage: Borderless Floating Hero Picker */}
           <section
             aria-label="Hero selection grid"
-            className="flex flex-col rounded-xl border border-border-subtle bg-surface/80 p-3"
+            className="flex flex-col px-3 py-1 sm:px-4"
           >
-            <div className="flex flex-col gap-2 border-b border-border-subtle pb-2.5 sm:flex-row sm:items-center">
+            <div className="flex flex-col gap-2 border-b border-white/10 pb-2 sm:flex-row sm:items-center">
               <div className="relative sm:w-52">
                 <Search
                   className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted"
@@ -1107,13 +1126,13 @@ export function LiveDraftPage({ teamId, onBack }) {
                         className={`group relative flex flex-col items-center rounded-lg p-1 text-center transition-all duration-150 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                           isUsed
                             ? 'cursor-not-allowed opacity-25 grayscale'
-                            : isStaged
-                              ? 'bg-accent/20 ring-2 ring-accent'
-                              : 'hover:bg-surface-raised'
+                            : 'hover:bg-white/5'
                         }`}
                       >
                         <span
-                          className={`relative flex h-12 w-12 items-center justify-center rounded-full border-2 text-xs font-bold shadow-sm transition-transform group-hover:scale-105 ${roleClass}`}
+                          className={`relative flex h-13 w-13 items-center justify-center rounded-full border-2 text-xs font-bold shadow-sm transition-transform group-hover:scale-105 ${roleClass} ${
+                            isStaged ? 'ring-2 ring-accent ring-offset-2 ring-offset-canvas' : ''
+                          }`}
                         >
                           <HeroBadge
                             heroId={hero.id}
@@ -1197,7 +1216,7 @@ export function LiveDraftPage({ teamId, onBack }) {
             {/* Broadcast-Style Scout Suggestion Panel */}
             <section
               aria-label="Scout suggestions"
-              className="overflow-hidden rounded-xl border border-accent/40 bg-surface"
+              className="mx-2 overflow-hidden rounded-xl border border-accent/40 bg-surface lg:ml-0 lg:mr-3"
             >
               <div className="flex items-center justify-between gap-2 border-b border-border-subtle bg-surface px-3 py-2">
                 <div className="flex items-center gap-1.5 min-w-0">
@@ -1368,7 +1387,7 @@ export function LiveDraftPage({ teamId, onBack }) {
         </div>
 
         {/* Collapsible Enemy Hero Pool Reference */}
-        <section className="rounded-xl border border-border-subtle bg-surface p-3">
+        <section className="mx-3 rounded-xl border border-border-subtle bg-surface p-3 sm:mx-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
