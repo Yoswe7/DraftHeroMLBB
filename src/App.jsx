@@ -175,11 +175,11 @@ function AppShell({ updateAvailable = false, onApplyUpdate }) {
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-slate-100">
       {showHeader ? (
-        <header className="sticky top-0 z-30 border-b border-border-subtle bg-canvas/95 backdrop-blur pt-safe">
+        <header className="sticky top-0 z-30 border-b border-border-subtle bg-canvas/95 backdrop-blur pt-safe broadcast-bevel">
           <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
             <a
               href="#/"
-              className="inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-lg pr-2 text-sm font-bold tracking-tight text-slate-50 transition-colors hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+              className="inline-flex min-h-[40px] shrink-0 items-center gap-2.5 rounded-lg pr-2 font-display text-base font-bold tracking-wide text-slate-50 uppercase transition-colors hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
             >
               <svg
                 aria-hidden="true"

@@ -209,28 +209,49 @@ function SidePickWing({
           return (
             <div
               key={step.id}
-              className={`flex min-h-[54px] items-center gap-2 rounded-lg border px-2 py-1.5 transition-colors ${
+              className={`relative flex min-h-[58px] items-center gap-2 overflow-hidden rounded-lg border px-2.5 py-1.5 transition-colors ${
                 isSelected
                   ? activeRing
                   : hero
                     ? isEnemy
-                      ? 'border-amber-400/55 bg-amber-500/10'
-                      : 'border-cyan-400/45 bg-cyan-500/10'
-                    : 'border-border-subtle/80 bg-canvas/45'
+                      ? 'border-amber-400/55 bg-surface'
+                      : 'border-cyan-400/45 bg-surface'
+                    : 'border-border-subtle/80 bg-canvas/55'
               }`}
             >
+              {hero && !hero.isUnknown ? (
+                <>
+                  <img
+                    src={`/heroes/${hero.id}.png`}
+                    alt=""
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-y-0 h-full w-24 object-cover opacity-35 ${
+                      side === 'blue' ? 'right-0' : 'left-0'
+                    }`}
+                  />
+                  <div
+                    aria-hidden="true"
+                    className={`pointer-events-none absolute inset-0 ${
+                      side === 'blue'
+                        ? 'bg-gradient-to-r from-surface via-surface/90 to-transparent'
+                        : 'bg-gradient-to-l from-surface via-surface/90 to-transparent'
+                    }`}
+                  />
+                </>
+              ) : null}
+
               <button
                 type="button"
                 onClick={() => onSelectStep(step)}
-                className="flex min-w-0 flex-1 items-center gap-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="relative z-10 flex min-w-0 flex-1 items-center gap-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
-                <span className="w-7 shrink-0 text-[11px] font-bold text-slate-300 tabular-nums">
+                <span className="w-7 shrink-0 font-condensed text-base font-bold text-slate-300 tabular-nums">
                   P{globalNum}
                 </span>
                 {hero ? (
                   <>
-                    <HeroBadge heroId={hero.id} size="sm" />
-                    <span className="truncate text-sm font-semibold text-slate-50">
+                    <HeroBadge heroId={hero.id} size="sm" shape="circle" />
+                    <span className="truncate font-display text-sm font-bold tracking-wide text-slate-50 uppercase">
                       {hero.name}
                     </span>
                   </>
@@ -246,7 +267,7 @@ function SidePickWing({
                   aria-label={`Lane for enemy pick ${hero.name}`}
                   value={resolvedLane}
                   onChange={(e) => onChangePickLane(side, idx, e.target.value)}
-                  className="min-h-[32px] shrink-0 rounded border border-border-subtle bg-canvas px-1.5 text-[11px] font-semibold text-amber-200 focus-visible:border-accent focus-visible:outline-none"
+                  className="relative z-10 min-h-[30px] shrink-0 rounded border border-border-subtle bg-canvas/90 px-1.5 text-[11px] font-bold text-amber-200 focus-visible:border-accent focus-visible:outline-none"
                 >
                   <option value="">Flex</option>
                   {CORE_LANES.map((lane) => (
@@ -262,7 +283,7 @@ function SidePickWing({
                   type="button"
                   onClick={() => onClearSlot(step)}
                   aria-label={`Clear ${hero.name}`}
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface-raised hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  className="relative z-10 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface-raised hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -661,7 +682,13 @@ export function LiveDraftPage({ teamId, onBack }) {
   const topHero = topSuggestion ? getHeroDisplay(topSuggestion.heroId) : null;
 
   return (
-    <div className="min-h-screen bg-canvas pb-10 pb-safe">
+    <div
+      className="min-h-screen bg-canvas pb-10 pb-safe"
+      style={{
+        backgroundImage:
+          'radial-gradient(circle at 8% 28%, rgba(14, 165, 233, 0.14), transparent 34%), radial-gradient(circle at 92% 28%, rgba(244, 63, 94, 0.14), transparent 34%)',
+      }}
+    >
       {/* Slim Utility Top Bar */}
       <div className="border-b border-border-subtle bg-[#070b14] pt-safe">
         <div className="mx-auto flex max-w-[1680px] flex-wrap items-center justify-between gap-2 px-3 py-1.5 sm:px-4">
@@ -897,10 +924,10 @@ export function LiveDraftPage({ teamId, onBack }) {
                       role="tab"
                       aria-selected={active}
                       onClick={() => setLaneFilter(lane)}
-                      className={`min-h-[36px] rounded-md px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                      className={`min-h-[36px] border-b-2 px-3 font-display text-xs font-bold tracking-wide uppercase transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                         active
-                          ? 'border border-accent/50 bg-accent/15 text-accent'
-                          : 'border border-transparent text-muted hover:bg-surface-raised hover:text-slate-100'
+                          ? 'border-accent text-slate-50'
+                          : 'border-transparent text-muted hover:text-slate-200'
                       }`}
                     >
                       {lane}
@@ -1089,31 +1116,42 @@ export function LiveDraftPage({ teamId, onBack }) {
                 </p>
               ) : (
                 <div className="p-2.5 space-y-2">
-                  {/* #1 Featured Top Suggestion */}
-                  <div className="rounded-lg border border-amber-400/50 bg-gradient-to-br from-amber-500/15 via-surface to-surface p-2.5">
-                    <div className="flex items-center gap-2.5">
-                      <HeroBadge heroId={topSuggestion.heroId} size="lg" />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="truncate text-sm font-extrabold uppercase tracking-wide text-slate-50">
+                  {/* #1 Featured Top Suggestion (Broadcast Portrait Banner) */}
+                  <div className="relative overflow-hidden rounded-lg border border-amber-400/55 bg-surface">
+                    <div className="relative h-28 overflow-hidden">
+                      {!topHero.isUnknown ? (
+                        <img
+                          src={`/heroes/${topHero.id}.png`}
+                          alt=""
+                          aria-hidden="true"
+                          className="h-full w-full object-cover object-top opacity-70"
+                        />
+                      ) : null}
+                      <div
+                        aria-hidden="true"
+                        className="absolute inset-0 bg-gradient-to-t from-[#090d16] via-[#090d16]/55 to-transparent"
+                      />
+                      <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-2.5">
+                        <div className="min-w-0">
+                          <div className="truncate font-display text-lg font-bold tracking-wide text-slate-50 uppercase">
                             {topHero.name}
-                          </span>
-                          <span className="shrink-0 rounded bg-amber-400 px-1.5 py-0.5 text-xs font-extrabold text-canvas tabular-nums">
-                            {formatPercent(topSuggestion.pickRate)}
-                          </span>
-                        </div>
-                        <div className="mt-0.5 truncate text-[11px] text-slate-300 tabular-nums">
-                          {topSuggestion.playerIgn} · {LANE_SHORT[topSuggestion.lane] ?? topSuggestion.lane} ·{' '}
-                          <span className={getWinRateClass(topSuggestion.winRate)}>
-                            {formatPercent(topSuggestion.winRate)} WR ({topSuggestion.totalWins}/
-                            {topSuggestion.totalGames})
-                          </span>
-                        </div>
-                        {topSuggestion.pairedWith ? (
-                          <div className="mt-0.5 text-[11px] font-medium text-amber-300">
-                            Synergy w/ {getHeroDisplay(topSuggestion.pairedWith).name} ({topSuggestion.pairCount}x)
                           </div>
-                        ) : null}
+                          <div className="truncate text-[11px] font-medium text-slate-200 tabular-nums">
+                            {topSuggestion.playerIgn} · {LANE_SHORT[topSuggestion.lane] ?? topSuggestion.lane} ·{' '}
+                            <span className={getWinRateClass(topSuggestion.winRate)}>
+                              {formatPercent(topSuggestion.winRate)} WR ({topSuggestion.totalWins}/
+                              {topSuggestion.totalGames})
+                            </span>
+                          </div>
+                          {topSuggestion.pairedWith ? (
+                            <div className="mt-0.5 text-[11px] font-semibold text-amber-300">
+                              Synergy w/ {getHeroDisplay(topSuggestion.pairedWith).name} ({topSuggestion.pairCount}x)
+                            </div>
+                          ) : null}
+                        </div>
+                        <span className="shrink-0 rounded bg-amber-400 px-2 py-0.5 font-condensed text-2xl leading-none font-bold text-canvas tabular-nums">
+                          {formatPercent(topSuggestion.pickRate)}
+                        </span>
                       </div>
                     </div>
 
@@ -1121,12 +1159,12 @@ export function LiveDraftPage({ teamId, onBack }) {
                       <button
                         type="button"
                         onClick={() => handleAssignHero(activeStep, topSuggestion.heroId)}
-                        className={`mt-2 w-full min-h-[36px] rounded-md border text-xs font-bold transition-colors ${
+                        className={`w-full min-h-[38px] border-t font-display text-xs font-bold tracking-wider uppercase transition-colors ${
                           activeStepIsBan
-                            ? 'border-rose-400/70 bg-rose-500/20 text-rose-100 hover:bg-rose-500/30'
+                            ? 'border-rose-400/50 bg-rose-600/25 text-rose-100 hover:bg-rose-600/40'
                             : isEnemyTurn
-                              ? 'border-amber-400/80 bg-amber-500/20 text-amber-100 hover:bg-amber-500/30'
-                              : 'border-cyan-400/70 bg-cyan-500/20 text-cyan-100 hover:bg-cyan-500/30'
+                              ? 'border-amber-400/50 bg-amber-500/20 text-amber-100 hover:bg-amber-500/35'
+                              : 'border-cyan-400/50 bg-cyan-500/20 text-cyan-100 hover:bg-cyan-500/35'
                         }`}
                       >
                         {activeStepIsBan ? `Ban ${topHero.name}` : `Lock ${topHero.name}`}

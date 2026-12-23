@@ -502,48 +502,54 @@ export function TeamsPage({
             const mCount = matchCounts?.get(team.id) ?? 0;
             const { pLabel, mLabel } = formatTeamMeta(pCount, mCount);
             const badge = getTeamBadge(team);
+            const monogram = (team.tag || team.name || 'TM').slice(0, 4).toUpperCase();
             return (
               <article
                 key={team.id}
-                className="group flex flex-col overflow-hidden rounded-xl border border-border-subtle bg-surface transition-colors hover:border-slate-500"
+                className="group broadcast-bevel flex flex-col overflow-hidden rounded-lg border border-border-subtle bg-surface transition-colors hover:border-slate-500/80"
               >
                 <button
                   type="button"
                   onClick={() => onOpenTeam?.(team.id)}
                   className="flex flex-1 flex-col gap-3 p-4 text-left transition-colors hover:bg-surface-raised/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60"
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <h2 className="truncate text-base font-semibold text-slate-50">
-                        {team.name}
-                      </h2>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                        {team.tag ? (
-                          <span className="inline-flex items-center rounded-md border border-border-subtle bg-canvas px-2 py-0.5 text-[11px] font-semibold tracking-wide text-slate-200 uppercase">
-                            {team.tag}
-                          </span>
-                        ) : null}
-                        {team.region ? (
-                          <span className="text-xs text-muted">{team.region}</span>
-                        ) : null}
-                        <span
-                          className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${badge.className}`}
-                        >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <span
+                        aria-hidden="true"
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-border-subtle bg-canvas font-condensed text-base font-bold tracking-wider text-accent"
+                      >
+                        {monogram}
+                      </span>
+                      <div className="min-w-0">
+                        <h2 className="truncate font-display text-lg font-bold tracking-tight text-slate-50">
+                          {team.name}
+                        </h2>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                          {team.region ? (
+                            <span className="text-[11px] font-semibold tracking-wider text-muted uppercase">
+                              {team.region}
+                            </span>
+                          ) : null}
                           <span
-                            aria-hidden="true"
-                            className={`h-1.5 w-1.5 rounded-full ${badge.dotClass}`}
-                          />
-                          {badge.label}
-                        </span>
+                            className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${badge.className}`}
+                          >
+                            <span
+                              aria-hidden="true"
+                              className={`h-1.5 w-1.5 rounded-full ${badge.dotClass}`}
+                            />
+                            {badge.label}
+                          </span>
+                        </div>
                       </div>
                     </div>
                     <ChevronRight
                       aria-hidden="true"
-                      className="mt-0.5 h-4 w-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-slate-200"
+                      className="mt-1 h-4 w-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-slate-200"
                     />
                   </div>
 
-                  <div className="mt-auto flex items-center gap-4 pt-1 text-xs text-muted tabular-nums">
+                  <div className="mt-auto flex items-center gap-4 border-t border-border-subtle/60 pt-2.5 text-xs text-muted tabular-nums">
                     <span className="inline-flex items-center gap-1.5">
                       <Users aria-hidden="true" className="h-3.5 w-3.5 text-slate-400" />
                       <span>{pLabel}</span>
@@ -555,11 +561,11 @@ export function TeamsPage({
                   </div>
                 </button>
 
-                <div className="flex items-center justify-between gap-2 border-t border-border-subtle bg-canvas/40 px-3 py-2.5">
+                <div className="flex items-center justify-between gap-2 border-t border-border-subtle bg-canvas/60 px-3 py-2">
                   <button
                     type="button"
                     onClick={() => onOpenTeam?.(team.id)}
-                    className="inline-flex min-h-[40px] items-center rounded-lg px-2.5 text-xs font-medium text-slate-300 transition-colors hover:bg-surface-raised hover:text-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+                    className="inline-flex min-h-[38px] items-center rounded-md px-2.5 text-xs font-semibold text-slate-300 transition-colors hover:bg-surface-raised hover:text-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
                   >
                     Open board
                   </button>
@@ -569,7 +575,7 @@ export function TeamsPage({
                       e.stopPropagation();
                       onOpenDraft?.(team.id);
                     }}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-pick px-3.5 text-xs font-bold tracking-wide text-slate-950 uppercase transition-colors hover:bg-amber-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-pick/70 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md bg-pick px-3.5 font-display text-xs font-bold tracking-wider text-slate-950 uppercase transition-colors hover:bg-amber-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-pick/70 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
                   >
                     <Swords aria-hidden="true" className="h-3.5 w-3.5" />
                     <span>Live Draft</span>
