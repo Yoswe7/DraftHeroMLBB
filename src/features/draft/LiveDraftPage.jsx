@@ -3,20 +3,26 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import {
   ArrowLeft,
   ArrowLeftRight,
+  ChevronDown,
+  ChevronUp,
+  Compass,
   RotateCcw,
   Search,
   Sparkles,
   Undo2,
   X,
 } from 'lucide-react';
-import { HeroAutocomplete } from '../../components/HeroAutocomplete.jsx';
 import { HeroBadge } from '../../components/HeroBadge.jsx';
-import { getHeroDisplay, matchesHeroQuery } from '../../data/heroes.js';
+import { HEROES, getHeroDisplay, matchesHeroQuery } from '../../data/heroes.js';
 import { repo } from '../../db/repository.js';
 import { db } from '../../db/schema.js';
 import {
+  BLUE_PICK_NUMBERS,
   CORE_LANES,
   DRAFT_STEPS,
+  EVENT_MAPS,
+  RED_PICK_NUMBERS,
+  SERIES_FORMATS,
   getNextDraftStep,
   getSlotHeroId,
   getSlotValue,
@@ -30,10 +36,18 @@ import {
 import { computePlayerHeroPool, sortHeroPool } from '../../domain/stats.js';
 import { LANES } from '../../domain/types.js';
 
+const LANE_FILTERS = ['All', 'Roam', 'EXP', 'Mid', 'Jungle', 'Gold'];
+
 const SORT_OPTIONS = [
   { id: 'pickRate', label: 'Pick %' },
   { id: 'winRate', label: 'WR %' },
   { id: 'games', label: 'Games' },
+];
+
+const SUGGESTION_TABS = [
+  { id: 'pool', label: 'Pool' },
+  { id: 'flex', label: 'Flex' },
+  { id: 'synergy', label: 'Synergy' },
 ];
 
 const COMFORT_DOT_CLASS = {
@@ -54,6 +68,16 @@ const LANE_SHORT = {
   Mid: 'MID',
   Gold: 'GOLD',
   Roam: 'ROAM',
+};
+
+const ROLE_RING_CLASS = {
+  Tank: 'border-sky-400/70 bg-sky-500/15 text-sky-100',
+  Fighter: 'border-orange-400/70 bg-orange-500/15 text-orange-100',
+  Assassin: 'border-violet-400/70 bg-violet-500/15 text-violet-100',
+  Mage: 'border-indigo-400/70 bg-indigo-500/15 text-indigo-100',
+  Marksman: 'border-amber-400/70 bg-amber-500/15 text-amber-100',
+  Support: 'border-emerald-400/70 bg-emerald-500/15 text-emerald-100',
+  Unknown: 'border-slate-500/60 bg-slate-700/30 text-slate-200',
 };
 
 const LANE_RANK = new Map(LANES.map((lane, index) => [lane, index]));
@@ -86,10 +110,171 @@ function findStep(side, type, index) {
   return DRAFT_STEPS.find((s) => s.side === side && s.type === type && s.index === index) ?? null;
 }
 
-function getStepRoleLabel(step, enemySide) {
-  if (!step) return 'Draft complete';
-  const team = step.side === enemySide ? 'ENEMY' : 'US';
-  return `${step.side.toUpperCase()} ${step.label} · ${team} ${step.type.toUpperCase()}`;
+function getTurnBanner(step, enemySide) {
+  if (!step) return 'Draft Complete';
+  const sideName = step.side === enemySide ? 'Enemy Team' : 'Ally Team';
+  const action = step.type === 'ban' ? 'Ban' : 'Pick';
+  const arrow = step.side === 'blue' ? `<<< ${sideName} ${action}` : `${sideName} ${action} >>>`;
+  return arrow;
+}
+
+function getShortTurnLabel(step, enemySide) {
+  if (!step) return 'Complete';
+  const sideLabel = step.side === enemySide ? 'Enemy' : 'Ally';
+  return `${sideLabel} P${step.phase} ${step.type}s`;
+}
+
+function BanCircle({ side, index, heroId, isActive, onClick }) {
+  const hero = heroId ? getHeroDisplay(heroId) : null;
+  const sideRing =
+    side === 'blue'
+      ? isActive
+        ? 'border-cyan-400 bg-cyan-500/20 ring-2 ring-cyan-400/40'
+        : 'border-cyan-500/45 bg-cyan-950/35 hover:border-cyan-400/80'
+      : isActive
+        ? 'border-rose-400 bg-rose-500/20 ring-2 ring-rose-400/40'
+        : 'border-rose-500/45 bg-rose-950/35 hover:border-rose-400/80';
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={hero ? `${side.toUpperCase()} B${index + 1}: ${hero.name}` : `${side.toUpperCase()} B${index + 1}`}
+      aria-label={`${side} ban ${index + 1}${hero ? ` ${hero.name}` : ' empty'}`}
+      className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:h-11 sm:w-11 ${sideRing}`}
+    >
+      {hero ? (
+        <span className="truncate px-1 text-[10px] font-bold text-slate-100 line-through">
+          {hero.short}
+        </span>
+      ) : (
+        <span className="text-slate-300 tabular-nums">{index + 1}</span>
+      )}
+    </button>
+  );
+}
+
+function SidePickWing({
+  side,
+  draft,
+  isEnemy,
+  enemyTeamName,
+  activeStepId,
+  onSelectStep,
+  onClearSlot,
+  onChangePickLane,
+  playerPools,
+}) {
+  const picks = side === 'blue' ? draft.bluePicks : draft.redPicks;
+  const pickNumbers = side === 'blue' ? BLUE_PICK_NUMBERS : RED_PICK_NUMBERS;
+  const wingBg =
+    side === 'blue'
+      ? 'border-cyan-500/30 bg-gradient-to-b from-cyan-950/45 via-surface to-canvas'
+      : 'border-rose-500/30 bg-gradient-to-b from-rose-950/45 via-surface to-canvas';
+  const activeRing = isEnemy
+    ? 'border-amber-400 bg-amber-500/20 ring-2 ring-amber-400/40'
+    : 'border-cyan-400 bg-cyan-500/20 ring-2 ring-cyan-400/40';
+
+  return (
+    <section
+      aria-label={`${side === 'blue' ? 'Blue' : 'Red'} side picks`}
+      className={`rounded-xl border p-2.5 ${wingBg}`}
+    >
+      <div className="mb-2 flex items-center justify-between gap-2 px-1">
+        <span
+          className={`text-[11px] font-bold uppercase tracking-wider ${
+            side === 'blue' ? 'text-cyan-300' : 'text-rose-300'
+          }`}
+        >
+          {side === 'blue' ? 'Blue Picks' : 'Red Picks'}
+        </span>
+        <span
+          className={`truncate rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+            isEnemy
+              ? 'border border-amber-400/50 bg-amber-500/15 text-amber-200'
+              : 'border border-cyan-400/50 bg-cyan-500/15 text-cyan-200'
+          }`}
+        >
+          {isEnemy ? `ENEMY · ${enemyTeamName}` : 'ALLY'}
+        </span>
+      </div>
+
+      <div className="space-y-2">
+        {picks.map((slot, idx) => {
+          const step = findStep(side, 'pick', idx);
+          const isSelected = step?.id === activeStepId;
+          const heroId = getSlotHeroId(slot);
+          const hero = heroId ? getHeroDisplay(heroId) : null;
+          const resolvedLane = heroId ? (slot?.lane || inferHeroLane(heroId, playerPools) || '') : '';
+          const globalNum = pickNumbers[idx];
+
+          return (
+            <div
+              key={step.id}
+              className={`flex min-h-[54px] items-center gap-2 rounded-lg border px-2 py-1.5 transition-colors ${
+                isSelected
+                  ? activeRing
+                  : hero
+                    ? isEnemy
+                      ? 'border-amber-400/55 bg-amber-500/10'
+                      : 'border-cyan-400/45 bg-cyan-500/10'
+                    : 'border-border-subtle/80 bg-canvas/45'
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => onSelectStep(step)}
+                className="flex min-w-0 flex-1 items-center gap-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              >
+                <span className="w-7 shrink-0 text-[11px] font-bold text-slate-300 tabular-nums">
+                  P{globalNum}
+                </span>
+                {hero ? (
+                  <>
+                    <HeroBadge heroId={hero.id} size="sm" />
+                    <span className="truncate text-sm font-semibold text-slate-50">
+                      {hero.name}
+                    </span>
+                  </>
+                ) : (
+                  <span className={`truncate text-xs ${isSelected ? 'font-semibold text-slate-100' : 'text-muted'}`}>
+                    {isSelected ? 'Picking now...' : 'Open slot'}
+                  </span>
+                )}
+              </button>
+
+              {hero && isEnemy ? (
+                <select
+                  aria-label={`Lane for enemy pick ${hero.name}`}
+                  value={resolvedLane}
+                  onChange={(e) => onChangePickLane(side, idx, e.target.value)}
+                  className="min-h-[32px] shrink-0 rounded border border-border-subtle bg-canvas px-1.5 text-[11px] font-semibold text-amber-200 focus-visible:border-accent focus-visible:outline-none"
+                >
+                  <option value="">Flex</option>
+                  {CORE_LANES.map((lane) => (
+                    <option key={lane} value={lane}>
+                      {LANE_SHORT[lane]}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+
+              {hero ? (
+                <button
+                  type="button"
+                  onClick={() => onClearSlot(step)}
+                  aria-label={`Clear ${hero.name}`}
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface-raised hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              ) : null}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
 }
 
 function DraftHeroRow({ entry, status, onBan, onOurs, onEnemy }) {
@@ -193,171 +378,15 @@ function DraftHeroRow({ entry, status, onBan, onOurs, onEnemy }) {
   );
 }
 
-function SideDraftColumn({
-  side,
-  draft,
-  isEnemy,
-  enemyTeamName,
-  activeStepId,
-  onSelectStep,
-  onClearSlot,
-  onChangePickLane,
-  playerPools,
-}) {
-  const bans = side === 'blue' ? draft.blueBans : draft.redBans;
-  const picks = side === 'blue' ? draft.bluePicks : draft.redPicks;
-  const sideLabel = side === 'blue' ? 'BLUE SIDE' : 'RED SIDE';
-  const accentBorder = side === 'blue' ? 'border-cyan-500/40' : 'border-rose-500/40';
-  const headerColor = side === 'blue' ? 'text-cyan-300' : 'text-rose-300';
-  const activeRing = isEnemy
-    ? 'border-amber-400 bg-amber-500/15 ring-2 ring-amber-400/40'
-    : 'border-cyan-400 bg-cyan-500/15 ring-2 ring-cyan-400/40';
-
-  return (
-    <section
-      aria-label={`${sideLabel} ${isEnemy ? 'Enemy' : 'Us'}`}
-      className={`rounded-xl border ${accentBorder} bg-surface p-3`}
-    >
-      <div className="mb-2.5 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className={`text-xs font-bold tracking-wider ${headerColor}`}>{sideLabel}</span>
-          <span
-            className={`truncate rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
-              isEnemy
-                ? 'border border-amber-400/50 bg-amber-500/15 text-amber-200'
-                : 'border border-cyan-400/50 bg-cyan-500/15 text-cyan-200'
-            }`}
-          >
-            {isEnemy ? `ENEMY · ${enemyTeamName}` : 'US'}
-          </span>
-        </div>
-      </div>
-
-      <div className="mb-3">
-        <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-muted">
-          Bans (B1–B5)
-        </div>
-        <div className="grid grid-cols-5 gap-1.5">
-          {bans.map((heroId, idx) => {
-            const step = findStep(side, 'ban', idx);
-            const isSelected = step?.id === activeStepId;
-            const hero = heroId ? getHeroDisplay(heroId) : null;
-            return (
-              <button
-                key={step.id}
-                type="button"
-                onClick={() => onSelectStep(step)}
-                title={hero ? `B${idx + 1}: ${hero.name} (click to edit)` : `B${idx + 1}: empty ban`}
-                aria-label={`${side} ban ${idx + 1}${hero ? ` ${hero.name}` : ' empty'}`}
-                className={`flex min-h-[52px] flex-col items-center justify-center rounded-lg border px-1 py-1 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                  isSelected
-                    ? activeRing
-                    : hero
-                      ? 'border-rose-500/40 bg-rose-950/25 hover:border-rose-400/70'
-                      : 'border-dashed border-border-subtle bg-surface-raised/40 hover:border-accent/50'
-                }`}
-              >
-                {hero ? (
-                  <>
-                    <HeroBadge heroId={hero.id} size="sm" dimmed />
-                    <span className="mt-0.5 w-full truncate text-[10px] font-medium text-rose-200/80 line-through">
-                      {hero.name}
-                    </span>
-                  </>
-                ) : (
-                  <span className="text-[11px] font-semibold text-muted">B{idx + 1}</span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="space-y-1.5">
-        <div className="text-[10px] font-semibold uppercase tracking-wider text-muted">
-          Picks (P1–P5)
-        </div>
-        {picks.map((slot, idx) => {
-          const step = findStep(side, 'pick', idx);
-          const isSelected = step?.id === activeStepId;
-          const heroId = getSlotHeroId(slot);
-          const hero = heroId ? getHeroDisplay(heroId) : null;
-          const resolvedLane = heroId ? (slot?.lane || inferHeroLane(heroId, playerPools) || '') : '';
-
-          return (
-            <div
-              key={step.id}
-              className={`flex min-h-[46px] items-center gap-2 rounded-lg border px-2 py-1.5 transition-colors ${
-                isSelected
-                  ? activeRing
-                  : hero
-                    ? isEnemy
-                      ? 'border-amber-400/50 bg-amber-500/10'
-                      : 'border-cyan-500/40 bg-cyan-500/10'
-                    : 'border-dashed border-border-subtle bg-surface-raised/35'
-              }`}
-            >
-              <button
-                type="button"
-                onClick={() => onSelectStep(step)}
-                className="flex min-w-0 flex-1 items-center gap-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <span className="w-6 shrink-0 text-[11px] font-bold text-muted tabular-nums">
-                  P{idx + 1}
-                </span>
-                {hero ? (
-                  <>
-                    <HeroBadge heroId={hero.id} size="sm" />
-                    <span className="truncate text-sm font-semibold text-slate-100">
-                      {hero.name}
-                    </span>
-                  </>
-                ) : (
-                  <span className={`text-xs font-medium ${isSelected ? 'text-slate-100' : 'text-muted'}`}>
-                    {isSelected ? 'Picking now — select hero below' : 'Empty pick slot'}
-                  </span>
-                )}
-              </button>
-
-              {hero && isEnemy ? (
-                <select
-                  aria-label={`Lane for enemy pick ${hero.name}`}
-                  value={resolvedLane}
-                  onChange={(e) => onChangePickLane(side, idx, e.target.value)}
-                  className="min-h-[32px] shrink-0 rounded border border-border-subtle bg-canvas px-1.5 text-[11px] font-semibold text-amber-200 focus-visible:border-accent focus-visible:outline-none"
-                >
-                  <option value="">Flex</option>
-                  {CORE_LANES.map((lane) => (
-                    <option key={lane} value={lane}>
-                      {LANE_SHORT[lane]}
-                    </option>
-                  ))}
-                </select>
-              ) : null}
-
-              {hero ? (
-                <button
-                  type="button"
-                  onClick={() => onClearSlot(step)}
-                  aria-label={`Clear ${hero.name} from ${side} P${idx + 1}`}
-                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface-raised hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              ) : null}
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
 export function LiveDraftPage({ teamId, onBack }) {
-  const [query, setQuery] = useState('');
+  const [heroSearch, setHeroSearch] = useState('');
+  const [laneFilter, setLaneFilter] = useState('All');
+  const [stagedHeroId, setStagedHeroId] = useState(null);
+  const [suggestionTab, setSuggestionTab] = useState('pool');
+  const [showPoolRef, setShowPoolRef] = useState(true);
+  const [poolQuery, setPoolQuery] = useState('');
   const [sortBy, setSortBy] = useState('pickRate');
   const [selectedStepId, setSelectedStepId] = useState(null);
-  const [includeFilledLanes, setIncludeFilledLanes] = useState(false);
   const [history, setHistory] = useState([]);
   const [actionError, setActionError] = useState('');
 
@@ -391,7 +420,7 @@ export function LiveDraftPage({ teamId, onBack }) {
 
   const playerBoards = useMemo(() => {
     if (!data) return [];
-    const trimmed = query.trim();
+    const trimmed = poolQuery.trim();
     const activePlayers = sortPlayers(data.players.filter((p) => p.deletedAt == null));
     const boards = [];
     for (const player of activePlayers) {
@@ -410,7 +439,30 @@ export function LiveDraftPage({ teamId, onBack }) {
       });
     }
     return boards;
-  }, [data, query, sortBy]);
+  }, [data, poolQuery, sortBy]);
+
+  // Quick lookup set of heroes played by the enemy team so the center grid highlights scouted comfort picks.
+  const scoutedHeroSet = useMemo(() => {
+    const map = new Map();
+    for (const board of playerBoards) {
+      for (const entry of board.allHeroes) {
+        const prev = map.get(entry.heroId);
+        if (!prev || entry.totalGames > prev.totalGames) {
+          map.set(entry.heroId, entry);
+        }
+      }
+    }
+    return map;
+  }, [playerBoards]);
+
+  const filteredGridHeroes = useMemo(() => {
+    const q = heroSearch.trim();
+    return HEROES.filter((hero) => {
+      if (laneFilter !== 'All' && !hero.lanes?.includes(laneFilter)) return false;
+      if (q && !matchesHeroQuery(hero, q)) return false;
+      return true;
+    });
+  }, [heroSearch, laneFilter]);
 
   const poolForInference = useMemo(
     () => playerBoards.map((b) => ({ player: b.player, heroes: b.allHeroes })),
@@ -428,17 +480,25 @@ export function LiveDraftPage({ teamId, onBack }) {
 
   const insights = useMemo(() => {
     if (!data) return { predictions: [], openLanes: CORE_LANES, filledLanes: [] };
-    return predictEnemyActions({
+    const base = predictEnemyActions({
       draft,
       players: data.players,
       heroStats: data.heroStats,
       matches: data.matches,
       matchPicks: data.matchPicks,
       mode: insightMode,
-      includeFilledLanes,
-      limit: 6,
+      includeFilledLanes: suggestionTab === 'flex',
+      limit: 12,
     });
-  }, [data, draft, insightMode, includeFilledLanes]);
+    if (suggestionTab === 'synergy') {
+      const sorted = [...base.predictions].sort((a, b) => {
+        if (b.pairCount !== a.pairCount) return b.pairCount - a.pairCount;
+        return b.score - a.score;
+      });
+      return { ...base, predictions: sorted.slice(0, 5) };
+    }
+    return { ...base, predictions: base.predictions.slice(0, 5) };
+  }, [data, draft, insightMode, suggestionTab]);
 
   const draftSets = useMemo(() => {
     const state = data?.draftState;
@@ -462,11 +522,12 @@ export function LiveDraftPage({ teamId, onBack }) {
   };
 
   const handleAssignHero = (step, heroId) => {
-    if (!step) return;
+    if (!step || !heroId) return;
     const isEnemyPick = step.type === 'pick' && step.side === draft.enemySide;
     const lane = isEnemyPick ? inferHeroLane(heroId, poolForInference) : null;
     const next = setDraftSlot(draft, step, heroId, lane);
     commitDraft(next);
+    setStagedHeroId(null);
     setSelectedStepId(null);
   };
 
@@ -478,11 +539,14 @@ export function LiveDraftPage({ teamId, onBack }) {
   };
 
   const handleSwapSide = () => {
-    const next = {
+    commitDraft({
       ...draft,
       enemySide: draft.enemySide === 'red' ? 'blue' : 'red',
-    };
-    commitDraft(next);
+    });
+  };
+
+  const handleMetaPatch = (patch) => {
+    commitDraft({ ...draft, ...patch }, false);
   };
 
   const handleUndo = async () => {
@@ -491,6 +555,7 @@ export function LiveDraftPage({ teamId, onBack }) {
     setHistory((list) => list.slice(0, -1));
     await commitDraft(prev, false);
     setSelectedStepId(null);
+    setStagedHeroId(null);
   };
 
   const handleReset = async () => {
@@ -498,15 +563,20 @@ export function LiveDraftPage({ teamId, onBack }) {
     try {
       setHistory([]);
       setSelectedStepId(null);
-      await repo.resetDraftState(teamId, draft.enemySide);
+      setStagedHeroId(null);
+      await repo.resetDraftState(teamId, {
+        enemySide: draft.enemySide,
+        seriesFormat: draft.seriesFormat,
+        gameNumber: draft.gameNumber,
+        eventMap: draft.eventMap,
+      });
     } catch (err) {
       setActionError(err?.message || 'Could not reset draft.');
     }
   };
 
   const handleChangePickLane = (side, index, lane) => {
-    const next = setPickSlotLane(draft, side, index, lane || null);
-    commitDraft(next);
+    commitDraft(setPickSlotLane(draft, side, index, lane || null));
   };
 
   const quickToggleToBoard = (heroId, targetKind) => {
@@ -520,7 +590,6 @@ export function LiveDraftPage({ teamId, onBack }) {
           : null;
 
     if (currentStatus === targetKind) {
-      // Remove from whichever slot holds it.
       const holder = DRAFT_STEPS.find((s) => getSlotHeroId(getSlotValue(draft, s)) === heroId);
       if (holder) handleClearSlot(holder);
       return;
@@ -583,86 +652,95 @@ export function LiveDraftPage({ teamId, onBack }) {
     );
   }
 
+  const currentMap = EVENT_MAPS.find((m) => m.id === draft.eventMap) ?? EVENT_MAPS[0];
   const hasAnyMark = usedHeroIds.size > 0;
-  const hasQuery = query.trim().length > 0;
-  const activeValue = activeStep ? getSlotHeroId(getSlotValue(draft, activeStep)) : null;
-
-  const insightTitle = !activeStep
-    ? 'Draft Complete — Remaining Unpicked Pool'
-    : activeStep.type === 'pick' && isEnemyTurn
-      ? 'Likely Next Enemy Picks'
-      : activeStep.type === 'ban' && !isEnemyTurn
-        ? 'Suggested Bans (Top Enemy Threats)'
-        : activeStep.type === 'pick' && !isEnemyTurn
-          ? 'Deny Picks (High-Priority Enemy Heroes)'
-          : 'Enemy Open-Pool Threats';
+  const hasPoolQuery = poolQuery.trim().length > 0;
+  const maxGames = draft.seriesFormat === 'BO1' ? 1 : draft.seriesFormat === 'BO3' ? 3 : draft.seriesFormat === 'BO5' ? 5 : 7;
+  const stagedHero = stagedHeroId ? getHeroDisplay(stagedHeroId) : null;
+  const activeStepIsBan = activeStep?.type === 'ban';
+  const topSuggestion = insights.predictions[0] ?? null;
+  const restSuggestions = insights.predictions.slice(1);
+  const topHero = topSuggestion ? getHeroDisplay(topSuggestion.heroId) : null;
 
   return (
     <div className="min-h-screen bg-canvas pb-10 pb-safe">
-      <header className="sticky top-0 z-20 border-b border-border-subtle bg-canvas/95 pt-safe backdrop-blur-sm">
-        <div className="mx-auto max-w-[1600px] px-3 py-2 sm:px-4">
-          <div className="flex flex-wrap items-center gap-2">
+      {/* Slim Utility Top Bar */}
+      <div className="border-b border-border-subtle bg-[#070b14] pt-safe">
+        <div className="mx-auto flex max-w-[1680px] flex-wrap items-center justify-between gap-2 px-3 py-1.5 sm:px-4">
+          <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
               onClick={onBack}
               aria-label="Back"
-              className="inline-flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface px-2.5 text-sm font-medium text-slate-200 transition-colors hover:border-accent/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="inline-flex min-h-[36px] shrink-0 items-center gap-1 rounded-lg border border-border-subtle bg-surface px-2.5 text-xs font-medium text-slate-200 hover:border-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              <span className="ml-1.5 hidden sm:inline">Back</span>
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              Back
             </button>
-
-            <div className="flex min-w-0 flex-1 items-center gap-2">
-              <h1 className="truncate text-base font-bold tracking-tight text-slate-50 sm:text-lg">
-                {data.team.name}
-              </h1>
-              <span
-                className={`hidden shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-bold tracking-wide sm:inline-flex ${
-                  !activeStep
-                    ? 'border-win/50 bg-win/15 text-win'
-                    : isEnemyTurn
-                      ? 'border-amber-400/60 bg-amber-500/15 text-amber-200'
-                      : 'border-cyan-400/60 bg-cyan-500/15 text-cyan-200'
-                }`}
-              >
-                {getStepRoleLabel(activeStep, draft.enemySide)}
+            <h1 className="truncate text-sm font-bold text-slate-50 sm:text-base">
+              {data.team.name}
+            </h1>
+            {data.team.tag ? (
+              <span className="hidden rounded border border-border-subtle bg-surface px-1.5 py-0.5 text-[11px] font-semibold text-accent sm:inline">
+                {data.team.tag}
               </span>
-            </div>
+            ) : null}
+          </div>
 
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={handleSwapSide}
-              className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-2.5 text-xs font-semibold text-slate-200 hover:border-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              title="Swap Blue and Red side"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-2.5 text-xs font-semibold text-slate-200 hover:border-accent/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <ArrowLeftRight className="h-3.5 w-3.5 text-accent" aria-hidden="true" />
-              <span className="hidden sm:inline">Swap Side</span>
+              Swap Side
             </button>
-
             <button
               type="button"
               onClick={handleUndo}
               disabled={history.length === 0}
-              aria-label="Undo last draft action"
-              className="inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-lg border border-border-subtle bg-surface px-2.5 text-xs font-semibold text-slate-200 hover:border-accent/60 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              aria-label="Undo"
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-border-subtle bg-surface px-2.5 text-xs font-semibold text-slate-200 hover:border-accent/60 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Undo</span>
+              Undo
             </button>
-
             <button
               type="button"
               onClick={handleReset}
               disabled={!hasAnyMark}
-              className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-lg border border-border-subtle bg-surface px-2.5 text-xs font-semibold text-slate-200 hover:border-rose-400/60 hover:text-rose-200 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-border-subtle bg-surface px-2.5 text-xs font-semibold text-slate-200 hover:border-rose-400/60 hover:text-rose-200 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               Reset
             </button>
           </div>
-          <div className="mt-1.5 sm:hidden">
+        </div>
+      </div>
+
+      {/* Broadcast Tournament Header: Blue Bans | Match Meta + Event Map | Red Bans */}
+      <header className="border-b border-border-subtle bg-surface/90 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-[1680px] flex-col gap-2.5 px-3 py-2.5 lg:flex-row lg:items-center lg:justify-between lg:px-4">
+          {/* Left: Blue Bans + Turn Banner */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5" aria-label="Blue side bans">
+              {draft.blueBans.map((heroId, idx) => {
+                const step = findStep('blue', 'ban', idx);
+                return (
+                  <BanCircle
+                    key={step.id}
+                    side="blue"
+                    index={idx}
+                    heroId={heroId}
+                    isActive={activeStep?.id === step.id}
+                    onClick={() => setSelectedStepId(step.id)}
+                  />
+                );
+              })}
+            </div>
             <span
-              className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-bold tracking-wide ${
+              className={`rounded-full border px-3 py-1 text-xs font-bold tracking-wide ${
                 !activeStep
                   ? 'border-win/50 bg-win/15 text-win'
                   : isEnemyTurn
@@ -670,13 +748,89 @@ export function LiveDraftPage({ teamId, onBack }) {
                     : 'border-cyan-400/60 bg-cyan-500/15 text-cyan-200'
               }`}
             >
-              {getStepRoleLabel(activeStep, draft.enemySide)}
+              {getTurnBanner(activeStep, draft.enemySide)}
             </span>
           </div>
+
+          {/* Center: Series, Game, and Event Map */}
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border-subtle bg-canvas/80 px-2.5 py-1.5">
+            <label className="flex items-center gap-1.5 text-xs">
+              <span className="font-semibold text-muted">Series</span>
+              <select
+                aria-label="Series format"
+                value={draft.seriesFormat}
+                onChange={(e) => handleMetaPatch({ seriesFormat: e.target.value, gameNumber: 1 })}
+                className="min-h-[34px] rounded-md border border-border-subtle bg-surface px-2 text-xs font-bold text-slate-100 focus-visible:border-accent focus-visible:outline-none"
+              >
+                {SERIES_FORMATS.map((fmt) => (
+                  <option key={fmt} value={fmt}>
+                    {fmt}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="flex items-center gap-1.5 text-xs">
+              <span className="font-semibold text-muted">Game</span>
+              <select
+                aria-label="Game number"
+                value={Math.min(draft.gameNumber, maxGames)}
+                onChange={(e) => handleMetaPatch({ gameNumber: Number(e.target.value) })}
+                className="min-h-[34px] rounded-md border border-border-subtle bg-surface px-2 text-xs font-bold text-slate-100 tabular-nums focus-visible:border-accent focus-visible:outline-none"
+              >
+                {Array.from({ length: maxGames }, (_, i) => i + 1).map((num) => (
+                  <option key={num} value={num}>
+                    G{num}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div className="h-5 w-px bg-border-subtle" aria-hidden="true" />
+
+            <label className="flex items-center gap-1.5 text-xs">
+              <Compass className="h-4 w-4 shrink-0 text-amber-400" aria-hidden="true" />
+              <span className="font-semibold text-amber-200">Map</span>
+              <select
+                aria-label="Event map"
+                value={draft.eventMap}
+                onChange={(e) => handleMetaPatch({ eventMap: e.target.value })}
+                className="min-h-[34px] rounded-md border border-amber-400/50 bg-amber-500/10 px-2 text-xs font-bold text-amber-100 focus-visible:border-accent focus-visible:outline-none"
+              >
+                {EVENT_MAPS.map((map) => (
+                  <option key={map.id} value={map.id} className="bg-canvas text-slate-100">
+                    {map.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          {/* Right: Red Bans (5..1 mirrored broadcast style) */}
+          <div className="flex items-center gap-1.5 self-end lg:self-auto" aria-label="Red side bans">
+            {[4, 3, 2, 1, 0].map((idx) => {
+              const step = findStep('red', 'ban', idx);
+              return (
+                <BanCircle
+                  key={step.id}
+                  side="red"
+                  index={idx}
+                  heroId={draft.redBans[idx]}
+                  isActive={activeStep?.id === step.id}
+                  onClick={() => setSelectedStepId(step.id)}
+                />
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Tactical Map Hint */}
+        <div className="border-t border-border-subtle/60 bg-canvas/50 px-3 py-1 text-center text-[11px] text-muted">
+          <span className="font-semibold text-amber-200">{currentMap.name}:</span> {currentMap.hint}
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1600px] space-y-4 px-3 pt-3 sm:px-4">
+      <main className="mx-auto max-w-[1680px] space-y-5 px-3 pt-3 sm:px-4">
         {actionError ? (
           <div
             role="alert"
@@ -686,9 +840,10 @@ export function LiveDraftPage({ teamId, onBack }) {
           </div>
         ) : null}
 
-        {/* Tournament Draft Board */}
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <SideDraftColumn
+        {/* 3-Column Broadcast Arena */}
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-[225px_minmax(0,1fr)_310px] xl:grid-cols-[250px_minmax(0,1fr)_340px]">
+          {/* Left Wing: Blue Picks */}
+          <SidePickWing
             side="blue"
             draft={draft}
             isEnemy={draft.enemySide === 'blue'}
@@ -699,72 +854,214 @@ export function LiveDraftPage({ teamId, onBack }) {
             onChangePickLane={handleChangePickLane}
             playerPools={poolForInference}
           />
-          <SideDraftColumn
-            side="red"
-            draft={draft}
-            isEnemy={draft.enemySide === 'red'}
-            enemyTeamName={data.team.tag || data.team.name}
-            activeStepId={activeStep?.id ?? null}
-            onSelectStep={(step) => setSelectedStepId(step.id)}
-            onClearSlot={handleClearSlot}
-            onChangePickLane={handleChangePickLane}
-            playerPools={poolForInference}
-          />
-        </div>
 
-        {/* Active Slot Input Bar */}
-        {activeStep ? (
-          <section className="rounded-xl border border-border-subtle bg-surface p-3">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <div className="flex shrink-0 items-center gap-2 text-xs">
-                <span className="font-bold text-slate-100">
-                  {getStepRoleLabel(activeStep, draft.enemySide)}
-                </span>
-                {selectedStepId && nextStep && selectedStepId !== nextStep.id ? (
+          {/* Center Stage: Role Filter + Search + Circular Hero Grid + Lock In CTA */}
+          <section
+            aria-label="Hero selection grid"
+            className="flex flex-col rounded-xl border border-border-subtle bg-surface/80 p-3"
+          >
+            <div className="flex flex-col gap-2 border-b border-border-subtle pb-2.5 sm:flex-row sm:items-center">
+              <div className="relative sm:w-52">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-muted"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={heroSearch}
+                  onChange={(e) => setHeroSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape' && heroSearch) setHeroSearch('');
+                  }}
+                  placeholder="Search hero (yz, haya...)"
+                  aria-label="Filter hero picker"
+                  className="min-h-[38px] w-full rounded-lg border border-border-subtle bg-canvas py-1 pr-7 pl-8 text-xs text-slate-100 placeholder:text-muted/80 focus-visible:border-accent focus-visible:outline-none"
+                />
+                {heroSearch ? (
                   <button
                     type="button"
-                    onClick={() => setSelectedStepId(null)}
-                    className="rounded border border-border-subtle bg-surface-raised px-2 py-0.5 text-[11px] font-medium text-accent hover:border-accent/60"
+                    onClick={() => setHeroSearch('')}
+                    aria-label="Clear filter"
+                    className="absolute top-1/2 right-1 -translate-y-1/2 rounded p-1 text-muted hover:text-slate-100"
                   >
-                    Back to {nextStep.side.toUpperCase()} {nextStep.label}
+                    <X className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                 ) : null}
               </div>
 
-              <div className="flex-1">
-                <HeroAutocomplete
-                  aria-label={`Select hero for ${getStepRoleLabel(activeStep, draft.enemySide)}`}
-                  placeholder="Input hero for this turn (yz, haya, bene...)"
-                  excludedIds={[...usedHeroIds]}
-                  onSelect={(hero) => handleAssignHero(activeStep, hero.id)}
-                />
+              <div className="flex flex-1 flex-wrap items-center gap-1" role="tablist" aria-label="Filter heroes by lane">
+                {LANE_FILTERS.map((lane) => {
+                  const active = laneFilter === lane;
+                  return (
+                    <button
+                      key={lane}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setLaneFilter(lane)}
+                      className={`min-h-[36px] rounded-md px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                        active
+                          ? 'border border-accent/50 bg-accent/15 text-accent'
+                          : 'border border-transparent text-muted hover:bg-surface-raised hover:text-slate-100'
+                      }`}
+                    >
+                      {lane}
+                    </button>
+                  );
+                })}
               </div>
+            </div>
 
-              {activeValue ? (
-                <button
-                  type="button"
-                  onClick={() => handleClearSlot(activeStep)}
-                  className="inline-flex min-h-[40px] shrink-0 items-center justify-center gap-1 rounded-lg border border-border-subtle bg-surface-raised px-3 text-xs font-semibold text-rose-200 hover:border-rose-400/60"
-                >
-                  <X className="h-3.5 w-3.5" aria-hidden="true" />
-                  Clear slot
-                </button>
-              ) : null}
+            {/* Scrollable Hero Picker Grid */}
+            <div className="mt-3 max-h-[420px] overflow-y-auto pr-1">
+              {filteredGridHeroes.length === 0 ? (
+                <p className="py-10 text-center text-xs text-muted">
+                  No heroes match &ldquo;{heroSearch.trim()}&rdquo; in {laneFilter}.
+                </p>
+              ) : (
+                <div className="grid grid-cols-5 gap-2 sm:grid-cols-7 md:grid-cols-8 xl:grid-cols-9">
+                  {filteredGridHeroes.map((hero) => {
+                    const isUsed = usedHeroIds.has(hero.id);
+                    const isStaged = stagedHeroId === hero.id;
+                    const scoutHit = scoutedHeroSet.get(hero.id);
+                    const primaryRole = hero.roles?.[0] ?? 'Unknown';
+                    const roleClass = ROLE_RING_CLASS[primaryRole] ?? ROLE_RING_CLASS.Unknown;
+
+                    return (
+                      <button
+                        key={hero.id}
+                        type="button"
+                        disabled={isUsed || !activeStep}
+                        onClick={() => setStagedHeroId((prev) => (prev === hero.id ? null : hero.id))}
+                        onDoubleClick={() => {
+                          if (!isUsed && activeStep) handleAssignHero(activeStep, hero.id);
+                        }}
+                        title={`${hero.name}${scoutHit ? ` · Enemy pool (${scoutHit.totalWins}/${scoutHit.totalGames})` : ''}`}
+                        className={`group relative flex flex-col items-center rounded-lg p-1 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                          isUsed
+                            ? 'cursor-not-allowed opacity-25 grayscale'
+                            : isStaged
+                              ? 'bg-accent/20 ring-2 ring-accent'
+                              : 'hover:bg-surface-raised'
+                        }`}
+                      >
+                        <span
+                          className={`relative flex h-11 w-11 items-center justify-center rounded-full border-2 text-xs font-bold shadow-sm transition-transform group-hover:scale-105 ${roleClass}`}
+                        >
+                          {hero.short}
+                          {scoutHit && !isUsed ? (
+                            <span
+                              title="In enemy scouted pool"
+                              className={`absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-surface ${
+                                scoutHit.comfortTier ? COMFORT_DOT_CLASS[scoutHit.comfortTier] : 'bg-amber-400'
+                              }`}
+                            />
+                          ) : null}
+                        </span>
+                        <span className="mt-1 w-full truncate text-[11px] font-medium text-slate-200">
+                          {hero.name}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Bottom Centered Action Bar */}
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-2 border-t border-border-subtle pt-3">
+              {activeStep ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={!stagedHero}
+                    onClick={() => stagedHero && handleAssignHero(activeStep, stagedHero.id)}
+                    className={`min-h-[44px] min-w-[180px] rounded-xl border px-6 text-sm font-bold tracking-wide transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-40 ${
+                      activeStepIsBan
+                        ? 'border-rose-400/80 bg-rose-600/85 text-white hover:bg-rose-500'
+                        : isEnemyTurn
+                          ? 'border-amber-400/80 bg-amber-500 text-canvas hover:brightness-110'
+                          : 'border-cyan-400/80 bg-cyan-500 text-canvas hover:brightness-110'
+                    }`}
+                  >
+                    {stagedHero
+                      ? `${activeStepIsBan ? 'Ban' : 'Lock In'} ${stagedHero.name}`
+                      : activeStepIsBan
+                        ? 'Select Hero to Ban'
+                        : 'Select Hero to Lock In'}
+                  </button>
+                  {selectedStepId && nextStep && selectedStepId !== nextStep.id ? (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedStepId(null)}
+                      className="min-h-[44px] rounded-xl border border-border-subtle bg-canvas px-3 text-xs font-semibold text-accent hover:border-accent/60"
+                    >
+                      Jump to {nextStep.side.toUpperCase()} {nextStep.label}
+                    </button>
+                  ) : null}
+                </>
+              ) : (
+                <span className="rounded-lg border border-win/40 bg-win/10 px-4 py-2 text-xs font-semibold text-win">
+                  All 20 tournament draft slots filled
+                </span>
+              )}
             </div>
           </section>
-        ) : null}
 
-        {/* Enemy Next-Pick / Threat Insights */}
-        <section className="rounded-xl border border-accent/35 bg-surface p-3 sm:p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
-              <h2 className="text-sm font-bold text-slate-50">{insightTitle}</h2>
-            </div>
+          {/* Right Wing: Red Picks + Docked Scout Suggestion Card */}
+          <div className="flex flex-col gap-3">
+            <SidePickWing
+              side="red"
+              draft={draft}
+              isEnemy={draft.enemySide === 'red'}
+              enemyTeamName={data.team.tag || data.team.name}
+              activeStepId={activeStep?.id ?? null}
+              onSelectStep={(step) => setSelectedStepId(step.id)}
+              onClearSlot={handleClearSlot}
+              onChangePickLane={handleChangePickLane}
+              playerPools={poolForInference}
+            />
 
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="flex flex-wrap items-center gap-1">
-                <span className="text-[11px] text-muted">Open lanes:</span>
+            {/* Broadcast-Style Scout Suggestion Panel */}
+            <section
+              aria-label="Scout suggestions"
+              className="overflow-hidden rounded-xl border border-accent/40 bg-[#0b1324]"
+            >
+              <div className="flex items-center justify-between gap-2 border-b border-border-subtle bg-surface px-3 py-2">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <Sparkles className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+                  <h2 className="truncate text-xs font-bold text-slate-50">
+                    Scout Suggestion · {getShortTurnLabel(activeStep, draft.enemySide)}
+                  </h2>
+                </div>
+              </div>
+
+              {/* Tabs: Pool | Flex | Synergy */}
+              <div className="grid grid-cols-3 border-b border-border-subtle bg-surface/60 text-xs font-semibold">
+                {SUGGESTION_TABS.map((tab) => {
+                  const active = suggestionTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setSuggestionTab(tab.id)}
+                      className={`min-h-[36px] border-b-2 transition-colors ${
+                        active
+                          ? 'border-accent text-accent'
+                          : 'border-transparent text-muted hover:text-slate-100'
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Open lanes strip */}
+              <div className="flex flex-wrap items-center gap-1 border-b border-border-subtle/70 px-3 py-1.5">
+                <span className="text-[10px] font-semibold uppercase tracking-wide text-muted">
+                  Open:
+                </span>
                 {CORE_LANES.map((lane) => {
                   const open = insights.openLanes.includes(lane);
                   return (
@@ -772,8 +1069,8 @@ export function LiveDraftPage({ teamId, onBack }) {
                       key={lane}
                       className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
                         open
-                          ? 'border border-accent/40 bg-accent/15 text-accent'
-                          : 'border border-border-subtle bg-surface-raised text-muted line-through opacity-55'
+                          ? 'bg-accent/15 text-accent'
+                          : 'bg-surface-raised text-muted line-through opacity-50'
                       }`}
                     >
                       {LANE_SHORT[lane]}
@@ -782,207 +1079,247 @@ export function LiveDraftPage({ teamId, onBack }) {
                 })}
               </div>
 
-              <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-muted">
-                <input
-                  type="checkbox"
-                  checked={includeFilledLanes}
-                  onChange={(e) => setIncludeFilledLanes(e.target.checked)}
-                  className="h-4 w-4 rounded border-border-subtle bg-canvas accent-cyan-400"
-                />
-                Include filled lanes
-              </label>
-            </div>
-          </div>
-
-          {insights.predictions.length === 0 ? (
-            <p className="mt-3 rounded-lg border border-dashed border-border-subtle px-3 py-4 text-center text-xs text-muted">
-              No open scouting predictions left. Add hero stats on the Roster tab or toggle
-              &ldquo;Include filled lanes&rdquo; to inspect flex options.
-            </p>
-          ) : (
-            <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {insights.predictions.map((item, idx) => {
-                const hero = getHeroDisplay(item.heroId);
-                const pairedHero = item.pairedWith ? getHeroDisplay(item.pairedWith) : null;
-                return (
-                  <li
-                    key={item.heroId}
-                    className="flex items-center gap-2.5 rounded-lg border border-border-subtle bg-surface-raised/70 p-2.5"
-                  >
-                    <span className="w-5 shrink-0 text-xs font-bold text-accent tabular-nums">
-                      #{idx + 1}
-                    </span>
-                    <HeroBadge heroId={item.heroId} size="sm" />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5">
-                        <span className="truncate text-sm font-semibold text-slate-100">
-                          {hero.name}
-                        </span>
-                        {item.comfortTier ? (
-                          <span
-                            title={`${COMFORT_LABEL[item.comfortTier]} pick`}
-                            className={`h-2 w-2 shrink-0 rounded-full ${COMFORT_DOT_CLASS[item.comfortTier]}`}
-                          />
+              {!topSuggestion ? (
+                <p className="px-3 py-6 text-center text-xs text-muted">
+                  No open scouting predictions left. Add hero stats on the Roster tab or switch to
+                  the Flex tab.
+                </p>
+              ) : (
+                <div className="p-2.5 space-y-2">
+                  {/* #1 Featured Top Suggestion */}
+                  <div className="rounded-lg border border-amber-400/50 bg-gradient-to-br from-amber-500/15 via-surface to-surface p-2.5">
+                    <div className="flex items-center gap-2.5">
+                      <HeroBadge heroId={topSuggestion.heroId} size="lg" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="truncate text-sm font-extrabold uppercase tracking-wide text-slate-50">
+                            {topHero.name}
+                          </span>
+                          <span className="shrink-0 rounded bg-amber-400 px-1.5 py-0.5 text-xs font-extrabold text-canvas tabular-nums">
+                            {formatPercent(topSuggestion.pickRate)}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 truncate text-[11px] text-slate-300 tabular-nums">
+                          {topSuggestion.playerIgn} · {LANE_SHORT[topSuggestion.lane] ?? topSuggestion.lane} ·{' '}
+                          <span className={getWinRateClass(topSuggestion.winRate)}>
+                            {formatPercent(topSuggestion.winRate)} WR ({topSuggestion.totalWins}/
+                            {topSuggestion.totalGames})
+                          </span>
+                        </div>
+                        {topSuggestion.pairedWith ? (
+                          <div className="mt-0.5 text-[11px] font-medium text-amber-300">
+                            Synergy w/ {getHeroDisplay(topSuggestion.pairedWith).name} ({topSuggestion.pairCount}x)
+                          </div>
                         ) : null}
                       </div>
-                      <div className="truncate text-[11px] text-muted">
-                        {item.playerIgn} · {LANE_SHORT[item.lane] ?? item.lane}
-                        {!item.isLaneOpen ? ' (lane filled)' : ''}
-                      </div>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs tabular-nums">
-                        <span className="text-slate-200">P {formatPercent(item.pickRate)}</span>
-                        <span className={getWinRateClass(item.winRate)}>
-                          W {formatPercent(item.winRate)} ({item.totalWins}/{item.totalGames})
-                        </span>
-                      </div>
-                      {pairedHero ? (
-                        <div className="mt-0.5 text-[11px] text-amber-300/90">
-                          Pairs w/ {pairedHero.name} ({item.pairCount}x)
-                        </div>
-                      ) : null}
                     </div>
+
                     {activeStep ? (
                       <button
                         type="button"
-                        onClick={() => handleAssignHero(activeStep, item.heroId)}
-                        className={`min-h-[40px] shrink-0 rounded-lg border px-2.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                          activeStep.type === 'ban'
+                        onClick={() => handleAssignHero(activeStep, topSuggestion.heroId)}
+                        className={`mt-2 w-full min-h-[36px] rounded-md border text-xs font-bold transition-colors ${
+                          activeStepIsBan
                             ? 'border-rose-400/70 bg-rose-500/20 text-rose-100 hover:bg-rose-500/30'
                             : isEnemyTurn
                               ? 'border-amber-400/80 bg-amber-500/20 text-amber-100 hover:bg-amber-500/30'
                               : 'border-cyan-400/70 bg-cyan-500/20 text-cyan-100 hover:bg-cyan-500/30'
                         }`}
                       >
-                        {activeStep.type === 'ban' ? 'Ban' : 'Lock'}
+                        {activeStepIsBan ? `Ban ${topHero.name}` : `Lock ${topHero.name}`}
                       </button>
                     ) : null}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-
-        {/* Full Enemy Hero Pool Reference */}
-        <section className="space-y-3 pt-1">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <h2 className="shrink-0 text-sm font-bold text-slate-200">Enemy Hero Pool Reference</h2>
-            <div className="relative flex-1">
-              <Search
-                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape' && query) setQuery('');
-                }}
-                placeholder="Search hero across all players (yz, bene, haya...)"
-                aria-label="Search hero across all players"
-                className="min-h-[40px] w-full rounded-lg border border-border-subtle bg-surface py-1.5 pr-10 pl-9 text-sm text-slate-100 placeholder:text-muted/80 focus-visible:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
-              />
-              {query ? (
-                <button
-                  type="button"
-                  onClick={() => setQuery('')}
-                  aria-label="Clear hero search"
-                  className="absolute top-1/2 right-0 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-md text-muted hover:text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  <X className="h-4 w-4" aria-hidden="true" />
-                </button>
-              ) : null}
-            </div>
-
-            <div
-              className="grid shrink-0 grid-cols-3 rounded-lg border border-border-subtle bg-surface p-0.5"
-              role="group"
-              aria-label="Sort hero pools"
-            >
-              {SORT_OPTIONS.map((option) => {
-                const active = sortBy === option.id;
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    onClick={() => setSortBy(option.id)}
-                    aria-pressed={active}
-                    className={`min-h-[40px] rounded-md px-3 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                      active ? 'bg-accent/20 text-accent' : 'text-muted hover:text-slate-100'
-                    }`}
-                  >
-                    {option.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {playerBoards.length === 0 ? (
-            <div className="rounded-xl border border-border-subtle bg-surface p-6 text-center">
-              <p className="text-sm font-medium text-slate-200">No players on this roster yet.</p>
-              <p className="mt-1 text-xs text-muted">
-                Go back to the Roster tab to add players and hero stats before drafting.
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-              {playerBoards.map(({ player, totalPoolGames, totalHeroCount, heroes }) => (
-                <section
-                  key={player.id}
-                  aria-label={`${player.ign} (${player.lane})`}
-                  className="flex min-w-0 flex-col rounded-xl border border-border-subtle bg-surface p-2.5"
-                >
-                  <div className="mb-2 flex items-center justify-between gap-2 border-b border-border-subtle pb-2">
-                    <div className="flex min-w-0 items-center gap-1.5">
-                      <span className="shrink-0 rounded border border-border-subtle bg-surface-raised px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-accent uppercase">
-                        {player.lane}
-                      </span>
-                      <h3 className="truncate text-sm font-bold text-slate-100" title={player.ign}>
-                        {player.ign}
-                      </h3>
-                    </div>
-                    <div className="shrink-0 text-right text-[11px] text-muted tabular-nums">
-                      <span>
-                        {hasQuery ? `${heroes.length}/${totalHeroCount}` : `${totalHeroCount}`}h
-                      </span>
-                      <span className="mx-1 text-border-subtle">·</span>
-                      <span>{totalPoolGames}g</span>
-                    </div>
                   </div>
 
-                  {heroes.length === 0 ? (
-                    <p className="rounded-lg border border-dashed border-border-subtle px-2 py-4 text-center text-xs text-muted">
-                      {hasQuery ? `No match for "${query.trim()}".` : 'No hero stats logged yet.'}
-                    </p>
-                  ) : (
-                    <ul className="flex flex-col gap-1.5">
-                      {heroes.map((entry) => {
-                        const status = draftSets.banned.has(entry.heroId)
-                          ? 'ban'
-                          : draftSets.ours.has(entry.heroId)
-                            ? 'ours'
-                            : draftSets.enemy.has(entry.heroId)
-                              ? 'enemy'
-                              : null;
+                  {/* #2-#5 Ranked Bars */}
+                  {restSuggestions.length > 0 ? (
+                    <ul className="space-y-1.5">
+                      {restSuggestions.map((item, idx) => {
+                        const hero = getHeroDisplay(item.heroId);
+                        const pctWidth = Math.max(12, Math.round((item.pickRate ?? 0) * 100));
                         return (
-                          <DraftHeroRow
-                            key={entry.heroId}
-                            entry={entry}
-                            status={status}
-                            onBan={(id) => quickToggleToBoard(id, 'ban')}
-                            onOurs={(id) => quickToggleToBoard(id, 'ours')}
-                            onEnemy={(id) => quickToggleToBoard(id, 'enemy')}
-                          />
+                          <li key={item.heroId}>
+                            <button
+                              type="button"
+                              disabled={!activeStep}
+                              onClick={() => activeStep && handleAssignHero(activeStep, item.heroId)}
+                              className="relative flex w-full min-h-[38px] items-center gap-2 overflow-hidden rounded-md border border-border-subtle bg-surface px-2 py-1 text-left transition-colors hover:border-accent/60 disabled:cursor-default"
+                            >
+                              <span
+                                aria-hidden="true"
+                                style={{ width: `${pctWidth}%` }}
+                                className="pointer-events-none absolute inset-y-0 left-0 bg-cyan-500/20"
+                              />
+                              <span className="relative z-10 w-4 text-[11px] font-bold text-muted tabular-nums">
+                                {idx + 2}
+                              </span>
+                              <HeroBadge heroId={item.heroId} size="sm" />
+                              <div className="relative z-10 min-w-0 flex-1">
+                                <div className="truncate text-xs font-semibold text-slate-100">
+                                  {hero.name}
+                                </div>
+                                <div className="truncate text-[10px] text-muted tabular-nums">
+                                  {item.playerIgn} · {formatPercent(item.winRate)} WR ({item.totalWins}/
+                                  {item.totalGames})
+                                </div>
+                              </div>
+                              <span className="relative z-10 shrink-0 text-[10px] font-bold text-slate-300 uppercase">
+                                {LANE_SHORT[item.lane] ?? item.lane}
+                              </span>
+                              <span className="relative z-10 shrink-0 text-xs font-bold text-slate-100 tabular-nums">
+                                {formatPercent(item.pickRate)}
+                              </span>
+                            </button>
+                          </li>
                         );
                       })}
                     </ul>
-                  )}
-                </section>
-              ))}
+                  ) : null}
+                </div>
+              )}
+            </section>
+          </div>
+        </div>
+
+        {/* Collapsible Enemy Hero Pool Reference */}
+        <section className="rounded-xl border border-border-subtle bg-surface p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setShowPoolRef((v) => !v)}
+              aria-expanded={showPoolRef}
+              className="inline-flex min-h-[38px] items-center gap-2 text-sm font-bold text-slate-100 hover:text-accent"
+            >
+              {showPoolRef ? (
+                <ChevronUp className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-4 w-4" aria-hidden="true" />
+              )}
+              Enemy Hero Pool Reference ({playerBoards.length} players)
+            </button>
+
+            {showPoolRef ? (
+              <div className="flex flex-1 flex-col gap-2 sm:max-w-xl sm:flex-row sm:items-center">
+                <div className="relative flex-1">
+                  <Search
+                    className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={poolQuery}
+                    onChange={(e) => setPoolQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape' && poolQuery) setPoolQuery('');
+                    }}
+                    placeholder="Search scouted pool (yz, bene, haya...)"
+                    aria-label="Search hero across all players"
+                    className="min-h-[38px] w-full rounded-lg border border-border-subtle bg-canvas py-1 pr-9 pl-9 text-xs text-slate-100 placeholder:text-muted/80 focus-visible:border-accent focus-visible:outline-none"
+                  />
+                  {poolQuery ? (
+                    <button
+                      type="button"
+                      onClick={() => setPoolQuery('')}
+                      aria-label="Clear hero search"
+                      className="absolute top-1/2 right-1 -translate-y-1/2 rounded p-1 text-muted hover:text-slate-100"
+                    >
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  ) : null}
+                </div>
+
+                <div
+                  className="grid shrink-0 grid-cols-3 rounded-lg border border-border-subtle bg-canvas p-0.5"
+                  role="group"
+                  aria-label="Sort hero pools"
+                >
+                  {SORT_OPTIONS.map((option) => {
+                    const active = sortBy === option.id;
+                    return (
+                      <button
+                        key={option.id}
+                        type="button"
+                        onClick={() => setSortBy(option.id)}
+                        aria-pressed={active}
+                        className={`min-h-[34px] rounded-md px-2.5 text-xs font-semibold transition-colors ${
+                          active ? 'bg-accent/20 text-accent' : 'text-muted hover:text-slate-100'
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          {showPoolRef ? (
+            <div className="mt-3">
+              {playerBoards.length === 0 ? (
+                <p className="rounded-lg border border-dashed border-border-subtle px-3 py-6 text-center text-xs text-muted">
+                  No players on this roster yet. Add players on the Roster tab to unlock Scout
+                  Suggestions.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+                  {playerBoards.map(({ player, totalPoolGames, totalHeroCount, heroes }) => (
+                    <section
+                      key={player.id}
+                      aria-label={`${player.ign} (${player.lane})`}
+                      className="flex min-w-0 flex-col rounded-xl border border-border-subtle bg-canvas/55 p-2.5"
+                    >
+                      <div className="mb-2 flex items-center justify-between gap-2 border-b border-border-subtle pb-2">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <span className="shrink-0 rounded border border-border-subtle bg-surface-raised px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-accent uppercase">
+                            {player.lane}
+                          </span>
+                          <h3 className="truncate text-sm font-bold text-slate-100" title={player.ign}>
+                            {player.ign}
+                          </h3>
+                        </div>
+                        <div className="shrink-0 text-right text-[11px] text-muted tabular-nums">
+                          <span>
+                            {hasPoolQuery ? `${heroes.length}/${totalHeroCount}` : `${totalHeroCount}`}h
+                          </span>
+                          <span className="mx-1 text-border-subtle">·</span>
+                          <span>{totalPoolGames}g</span>
+                        </div>
+                      </div>
+
+                      {heroes.length === 0 ? (
+                        <p className="rounded-lg border border-dashed border-border-subtle px-2 py-4 text-center text-xs text-muted">
+                          {hasPoolQuery ? `No match for "${poolQuery.trim()}".` : 'No hero stats logged yet.'}
+                        </p>
+                      ) : (
+                        <ul className="flex flex-col gap-1.5">
+                          {heroes.map((entry) => {
+                            const status = draftSets.banned.has(entry.heroId)
+                              ? 'ban'
+                              : draftSets.ours.has(entry.heroId)
+                                ? 'ours'
+                                : draftSets.enemy.has(entry.heroId)
+                                  ? 'enemy'
+                                  : null;
+                            return (
+                              <DraftHeroRow
+                                key={entry.heroId}
+                                entry={entry}
+                                status={status}
+                                onBan={(id) => quickToggleToBoard(id, 'ban')}
+                                onOurs={(id) => quickToggleToBoard(id, 'ours')}
+                                onEnemy={(id) => quickToggleToBoard(id, 'enemy')}
+                              />
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </section>
+                  ))}
+                </div>
+              )}
             </div>
-          )}
+          ) : null}
         </section>
       </main>
     </div>

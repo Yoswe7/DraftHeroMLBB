@@ -3,6 +3,35 @@ import { computePlayerHeroPool } from './stats.js';
 
 export const CORE_LANES = ['EXP', 'Jungle', 'Mid', 'Gold', 'Roam'];
 
+export const EVENT_MAPS = [
+  {
+    id: 'healing-turtle',
+    name: 'Healing Turtle',
+    hint: 'Favors sustain & early turtle-contest skirmishers',
+  },
+  {
+    id: 'revealing-wisp',
+    name: 'Revealing Wisp',
+    hint: 'Rewards vision control, roamer priority & bush-checkers',
+  },
+  {
+    id: 'flying-clouds',
+    name: 'Flying Clouds',
+    hint: 'Boosts fast map rotations & side-lane split pressure',
+  },
+  {
+    id: 'golden-turret',
+    name: 'Golden Turret',
+    hint: 'Accelerates early gold-lane siege & plate pushers',
+  },
+];
+
+export const SERIES_FORMATS = ['BO1', 'BO3', 'BO5', 'BO7'];
+
+// Global pick numbers in standard 10-pick MLBB tournament order (1..10).
+export const BLUE_PICK_NUMBERS = [1, 4, 5, 8, 9];
+export const RED_PICK_NUMBERS = [2, 3, 6, 7, 10];
+
 /**
  * Standard 5v5 MLBB tournament draft order (MPL / M-Series: 10 bans, 10 picks).
  */
@@ -51,9 +80,12 @@ function normalizeSlotList(list) {
   return out;
 }
 
-export function createEmptyTournamentDraft(enemySide = 'red') {
+export function createEmptyTournamentDraft(enemySide = 'red', meta = {}) {
   return {
     enemySide: enemySide === 'blue' ? 'blue' : 'red',
+    seriesFormat: SERIES_FORMATS.includes(meta.seriesFormat) ? meta.seriesFormat : 'BO5',
+    gameNumber: Number.isFinite(Number(meta.gameNumber)) && Number(meta.gameNumber) >= 1 ? Number(meta.gameNumber) : 1,
+    eventMap: EVENT_MAPS.some((m) => m.id === meta.eventMap) ? meta.eventMap : 'healing-turtle',
     blueBans: createEmptySlots(),
     redBans: createEmptySlots(),
     bluePicks: createEmptySlots(),
@@ -70,6 +102,9 @@ export function normalizeTournamentDraft(draftState) {
     const t = draftState.tournament;
     return {
       enemySide: t.enemySide === 'blue' ? 'blue' : 'red',
+      seriesFormat: SERIES_FORMATS.includes(t.seriesFormat) ? t.seriesFormat : 'BO5',
+      gameNumber: Number.isFinite(Number(t.gameNumber)) && Number(t.gameNumber) >= 1 ? Number(t.gameNumber) : 1,
+      eventMap: EVENT_MAPS.some((m) => m.id === t.eventMap) ? t.eventMap : 'healing-turtle',
       blueBans: normalizeSlotList(t.blueBans),
       redBans: normalizeSlotList(t.redBans),
       bluePicks: normalizeSlotList(t.bluePicks),
@@ -163,6 +198,9 @@ export function deriveDraftSets(draft) {
 export function setDraftSlot(draft, step, heroId, lane = null) {
   const next = {
     enemySide: draft.enemySide,
+    seriesFormat: draft.seriesFormat ?? 'BO5',
+    gameNumber: draft.gameNumber ?? 1,
+    eventMap: draft.eventMap ?? 'healing-turtle',
     blueBans: [...draft.blueBans],
     redBans: [...draft.redBans],
     bluePicks: draft.bluePicks.map((p) => (p ? { ...p } : null)),

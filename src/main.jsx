@@ -11,14 +11,21 @@ const root = createRoot(document.getElementById('root'));
 let updateAvailable = false;
 
 // Prompt-only SW updates on web/PWA; native Capacitor bundles assets directly in the APK.
-const updateSW = Capacitor.isNativePlatform()
-  ? null
-  : registerSW({
-      onNeedRefresh() {
-        updateAvailable = true;
-        renderApp();
-      },
-    });
+if (import.meta.env.DEV && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.getRegistrations().then((regs) => {
+    for (const reg of regs) reg.unregister();
+  });
+}
+
+const updateSW =
+  Capacitor.isNativePlatform() || import.meta.env.DEV
+    ? null
+    : registerSW({
+        onNeedRefresh() {
+          updateAvailable = true;
+          renderApp();
+        },
+      });
 
 function applyUpdate() {
   updateSW?.(true);

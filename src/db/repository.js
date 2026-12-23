@@ -615,11 +615,15 @@ export function createRepository(scoutDb = db) {
       return next;
     },
 
-    async resetDraftState(teamId, enemySide = 'red') {
+    async resetDraftState(teamId, meta = {}) {
+      const enemySide = typeof meta === 'string' ? meta : meta?.enemySide;
       const next = {
         teamId,
         tournament: {
           enemySide: enemySide === 'blue' ? 'blue' : 'red',
+          seriesFormat: meta?.seriesFormat ?? 'BO5',
+          gameNumber: meta?.gameNumber ?? 1,
+          eventMap: meta?.eventMap ?? 'healing-turtle',
           blueBans: [null, null, null, null, null],
           redBans: [null, null, null, null, null],
           bluePicks: [null, null, null, null, null],

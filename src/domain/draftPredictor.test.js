@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   DRAFT_STEPS,
+  EVENT_MAPS,
+  SERIES_FORMATS,
   createEmptyTournamentDraft,
   deriveDraftSets,
   getNextDraftStep,
@@ -126,14 +128,25 @@ describe('draftPredictor', () => {
     expect(val?.pairCount).toBe(2);
   });
 
-  it('supports flex lane reassignment, side-aware sets, and legacy migration', () => {
+  it('supports flex lane reassignment, side-aware sets, map/series meta, and legacy migration', () => {
+    expect(EVENT_MAPS.map((m) => m.id)).toEqual([
+      'healing-turtle',
+      'revealing-wisp',
+      'flying-clouds',
+      'golden-turret',
+    ]);
+    expect(SERIES_FORMATS).toEqual(['BO1', 'BO3', 'BO5', 'BO7']);
+
     let draft = normalizeTournamentDraft({
       bannedHeroIds: ['fanny'],
       ourPickedHeroIds: ['fredrinn'],
       enemyPickedHeroIds: ['yu-zhong'],
     });
+    expect(draft.eventMap).toBe('healing-turtle');
+    draft = { ...draft, eventMap: 'golden-turret', seriesFormat: 'BO7', gameNumber: 2 };
     draft = setPickSlotLane(draft, 'red', 0, 'Roam');
     expect(draft.redPicks[0]).toEqual({ heroId: 'yu-zhong', lane: 'Roam' });
+    expect(normalizeTournamentDraft({ tournament: draft }).eventMap).toBe('golden-turret');
     expect(deriveDraftSets(draft)).toEqual({
       bannedHeroIds: ['fanny'],
       ourPickedHeroIds: ['fredrinn'],
