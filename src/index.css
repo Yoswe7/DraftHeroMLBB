@@ -67,15 +67,15 @@
 }
 
 @theme {
-  --color-canvas: #07090f;
-  --color-surface: #0d121c;
-  --color-surface-raised: #141c2b;
-  --color-border-subtle: #222c3f;
-  --color-accent: #22d3ee;
-  --color-win: #34d399;
-  --color-loss: #f43f5e;
-  --color-pick: #fbbf24;
-  --color-muted: #94a3b8;
+  --color-canvas: #09090b;
+  --color-surface: #111216;
+  --color-surface-raised: #191b22;
+  --color-border-subtle: #272a35;
+  --color-accent: #e5a93c;
+  --color-win: #10b981;
+  --color-loss: #ef4444;
+  --color-pick: #e5a93c;
+  --color-muted: #9ca3af;
   --font-display: "Chakra Petch", system-ui, -apple-system, sans-serif;
   --font-condensed: "Barlow Condensed", system-ui, -apple-system, sans-serif;
 }
@@ -107,8 +107,8 @@
   }
 
   ::selection {
-    background-color: rgba(34, 211, 238, 0.28);
-    color: #f8fafc;
+    background-color: rgba(229, 169, 60, 0.3);
+    color: #fafafa;
   }
 
   ::-webkit-scrollbar {

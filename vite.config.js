@@ -40,8 +40,8 @@ export default defineConfig({
         short_name: 'DraftHero',
         description: 'Offline-first MLBB tournament scouting and live draft helper',
         display: 'standalone',
-        theme_color: '#0b1120',
-        background_color: '#0b1120',
+        theme_color: '#09090b',
+        background_color: '#09090b',
         start_url: '/',
         icons: [
           {

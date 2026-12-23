@@ -686,11 +686,11 @@ export function LiveDraftPage({ teamId, onBack }) {
       className="min-h-screen bg-canvas pb-10 pb-safe"
       style={{
         backgroundImage:
-          'radial-gradient(circle at 8% 28%, rgba(14, 165, 233, 0.14), transparent 34%), radial-gradient(circle at 92% 28%, rgba(244, 63, 94, 0.14), transparent 34%)',
+          'radial-gradient(circle at 8% 28%, rgba(59, 130, 246, 0.14), transparent 34%), radial-gradient(circle at 92% 28%, rgba(239, 68, 68, 0.14), transparent 34%)',
       }}
     >
       {/* Slim Utility Top Bar */}
-      <div className="border-b border-border-subtle bg-[#070b14] pt-safe">
+      <div className="border-b border-border-subtle bg-canvas/95 pt-safe">
         <div className="mx-auto flex max-w-[1680px] flex-wrap items-center justify-between gap-2 px-3 py-1.5 sm:px-4">
           <div className="flex min-w-0 items-center gap-2">
             <button
@@ -1055,7 +1055,7 @@ export function LiveDraftPage({ teamId, onBack }) {
             {/* Broadcast-Style Scout Suggestion Panel */}
             <section
               aria-label="Scout suggestions"
-              className="overflow-hidden rounded-xl border border-accent/40 bg-[#0b1324]"
+              className="overflow-hidden rounded-xl border border-accent/40 bg-surface"
             >
               <div className="flex items-center justify-between gap-2 border-b border-border-subtle bg-surface px-3 py-2">
                 <div className="flex items-center gap-1.5 min-w-0">
@@ -1129,7 +1129,7 @@ export function LiveDraftPage({ teamId, onBack }) {
                       ) : null}
                       <div
                         aria-hidden="true"
-                        className="absolute inset-0 bg-gradient-to-t from-[#090d16] via-[#090d16]/55 to-transparent"
+                        className="absolute inset-0 bg-gradient-to-t from-canvas via-canvas/60 to-transparent"
                       />
                       <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-2.5">
                         <div className="min-w-0">

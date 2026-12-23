@@ -2,15 +2,15 @@
 name: DraftHero
 description: Offline-first MLBB tournament scouting and broadcast-style live draft design system.
 colors:
-  canvas-abyss: "#07090f"
-  surface-navy: "#0d121c"
-  surface-elevated: "#141c2b"
-  border-slate: "#222c3f"
-  tactical-cyan: "#22d3ee"
-  victory-emerald: "#34d399"
-  ban-crimson: "#f43f5e"
-  priority-gold: "#fbbf24"
-  muted-steel: "#94a3b8"
+  canvas-carbon: "#09090b"
+  surface-graphite: "#111216"
+  surface-steel: "#191b22"
+  border-gunmetal: "#272a35"
+  championship-gold: "#e5a93c"
+  victory-emerald: "#10b981"
+  ban-crimson: "#ef4444"
+  cobalt-blue: "#3b82f6"
+  muted-pewter: "#9ca3af"
   ink-primary: "#f1f5f9"
 typography:
   display:
@@ -56,30 +56,30 @@ spacing:
   xl: "24px"
 components:
   button-primary:
-    backgroundColor: "{colors.tactical-cyan}"
-    textColor: "{colors.canvas-abyss}"
+    backgroundColor: "{colors.championship-gold}"
+    textColor: "{colors.canvas-carbon}"
     rounded: "{rounded.md}"
     padding: "10px 16px"
     height: "40px"
   button-secondary:
-    backgroundColor: "{colors.surface-navy}"
+    backgroundColor: "{colors.surface-graphite}"
     textColor: "{colors.ink-primary}"
     rounded: "{rounded.md}"
     padding: "8px 12px"
     height: "40px"
   button-draft-lock:
-    backgroundColor: "{colors.priority-gold}"
-    textColor: "{colors.canvas-abyss}"
+    backgroundColor: "{colors.championship-gold}"
+    textColor: "{colors.canvas-carbon}"
     rounded: "{rounded.lg}"
     padding: "10px 24px"
     height: "44px"
   card-surface:
-    backgroundColor: "{colors.surface-navy}"
+    backgroundColor: "{colors.surface-graphite}"
     textColor: "{colors.ink-primary}"
     rounded: "{rounded.lg}"
     padding: "16px"
   input-field:
-    backgroundColor: "{colors.canvas-abyss}"
+    backgroundColor: "{colors.canvas-carbon}"
     textColor: "{colors.ink-primary}"
     rounded: "{rounded.md}"
     padding: "8px 12px"
@@ -105,25 +105,25 @@ DraftHero is an operational esports-utility interface designed for dark tourname
 The palette pairs a deep slate-navy foundation with four high-signal tactical accents—every accent carries a strict semantic meaning so color alone communicates draft state.
 
 ### Primary
-- **Tactical Cyan** (`#22d3ee`): Active focus rings, primary CTAs (`+ New Team`, `Export`), active navigation tabs, Ally pick highlights, and open-lane indicators.
+- **Championship Gold** (`#e5a93c`): Active focus rings, primary CTAs (`+ New Team`, `Live Draft`, `Export`), active navigation tabs, `#1` featured Scout Suggestion callout, and Event Map framing.
 
 ### Secondary
-- **Priority Gold** (`#fbbf24`): Enemy pick highlights, `#1` featured Scout Suggestion callout, Signature comfort dots, and Event Map selector framing.
+- **Cobalt Blue** (`#3b82f6`): Blue Side bans, Blue Pick wing atmosphere, and Ally picks.
 
 ### Tertiary
-- **Victory Emerald** (`#34d399`): High win rates (`≥55% WR`), active local/synced badges, and `Link · Edit` status pills.
-- **Ban Crimson** (`#f87171`): Banned hero circles, strikethrough ban rows, low win rates (`<45% WR`), Red side wing framing, and destructive/disconnected alerts.
+- **Victory Emerald** (`#10b981`): High win rates (`≥55% WR`), active local/synced badges, and `Link · Edit` status pills.
+- **Ban Crimson** (`#ef4444`): Banned hero circles, strikethrough ban rows, low win rates (`<45% WR`), Red Side wing framing, and destructive/disconnected alerts.
 
 ### Neutral
-- **Canvas Abyss** (`#0b1120`): Root page background, input wells, and primary button text on cyan/gold fills.
-- **Surface Navy** (`#111a2e`): Primary cards, headers, side wings, and tab containers.
-- **Surface Elevated** (`#17233b`): Interactive hero rows, hover states, and nested suggestion rows.
-- **Border Slate** (`#24324d`): 1px structural hairline dividers and card borders.
-- **Muted Steel** (`#94a3b8`): Secondary metadata, sample denominators, and inactive tab labels.
+- **Canvas Carbon** (`#09090b`): Root page background, input wells, and high-contrast text on gold fills.
+- **Surface Graphite** (`#111216`): Primary cards, headers, side wings, and tab containers.
+- **Surface Steel** (`#191b22`): Interactive hero rows, hover states, and nested suggestion rows.
+- **Border Gunmetal** (`#272a35`): 1px structural hairline dividers and card borders.
+- **Muted Pewter** (`#9ca3af`): Secondary metadata, sample denominators, and inactive tab labels.
 - **Ink Primary** (`#f1f5f9`): Body copy, hero names, and primary headings.
 
 ### Named Rules
-**The Semantic Signal Rule.** Cyan means Ally/System action, Gold means Enemy/Priority pick, Emerald means ≥55% WR or active sync, and Crimson means Ban or <45% WR—never mix these meanings decoratively.
+**The Semantic Signal Rule.** Championship Gold owns brand/priority focus, Cobalt Blue owns Blue Side/Ally, Victory Emerald owns ≥55% WR or active sync, and Ban Crimson owns Red Side/Ban or <45% WR—never mix these meanings decoratively.
 
 ## Typography
 
