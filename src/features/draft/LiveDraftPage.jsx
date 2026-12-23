@@ -144,9 +144,7 @@ function BanCircle({ side, index, heroId, isActive, onClick }) {
       className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:h-11 sm:w-11 ${sideRing}`}
     >
       {hero ? (
-        <span className="truncate px-1 text-[10px] font-bold text-slate-100 line-through">
-          {hero.short}
-        </span>
+        <HeroBadge heroId={hero.id} size="md" shape="circle" dimmed className="h-full w-full border-0" />
       ) : (
         <span className="text-slate-300 tabular-nums">{index + 1}</span>
       )}
@@ -946,13 +944,18 @@ export function LiveDraftPage({ teamId, onBack }) {
                         }`}
                       >
                         <span
-                          className={`relative flex h-11 w-11 items-center justify-center rounded-full border-2 text-xs font-bold shadow-sm transition-transform group-hover:scale-105 ${roleClass}`}
+                          className={`relative flex h-12 w-12 items-center justify-center rounded-full border-2 text-xs font-bold shadow-sm transition-transform group-hover:scale-105 ${roleClass}`}
                         >
-                          {hero.short}
+                          <HeroBadge
+                            heroId={hero.id}
+                            size="lg"
+                            shape="circle"
+                            className="h-full w-full border-0"
+                          />
                           {scoutHit && !isUsed ? (
                             <span
                               title="In enemy scouted pool"
-                              className={`absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-surface ${
+                              className={`absolute -top-0.5 -right-0.5 z-10 h-3 w-3 rounded-full border-2 border-surface ${
                                 scoutHit.comfortTier ? COMFORT_DOT_CLASS[scoutHit.comfortTier] : 'bg-amber-400'
                               }`}
                             />
