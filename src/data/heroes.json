@@ -1,134 +1,1737 @@
 {
-  "patch": "1.9.x (S36)",
-  "updatedAt": "2026-12-22",
+  "patch": "2.2.x",
+  "updatedAt": "2026-12-23",
   "heroes": [
-    { "id": "aamon", "name": "Aamon", "roles": ["Assassin"], "lanes": ["Jungle"], "short": "AA" },
-    { "id": "akai", "name": "Akai", "roles": ["Tank"], "lanes": ["Roam", "Jungle"], "short": "AK" },
-    { "id": "aldous", "name": "Aldous", "roles": ["Fighter"], "lanes": ["EXP", "Jungle"], "short": "AL" },
-    { "id": "alice", "name": "Alice", "roles": ["Mage", "Tank"], "lanes": ["EXP", "Jungle", "Mid"], "short": "AI" },
-    { "id": "alpha", "name": "Alpha", "roles": ["Fighter"], "lanes": ["Jungle", "EXP"], "short": "AP" },
-    { "id": "alucard", "name": "Alucard", "roles": ["Fighter", "Assassin"], "lanes": ["Jungle"], "short": "AC", "aliases": ["alu"] },
-    { "id": "angela", "name": "Angela", "roles": ["Support"], "lanes": ["Roam"], "short": "AN" },
-    { "id": "argus", "name": "Argus", "roles": ["Fighter"], "lanes": ["EXP"], "short": "AG" },
-    { "id": "arlott", "name": "Arlott", "roles": ["Fighter", "Assassin"], "lanes": ["EXP", "Roam"], "short": "AR", "aliases": ["arl"] },
-    { "id": "atlas", "name": "Atlas", "roles": ["Tank"], "lanes": ["Roam"], "short": "AT" },
-    { "id": "aulus", "name": "Aulus", "roles": ["Fighter"], "lanes": ["Jungle"], "short": "AU" },
-    { "id": "aurora", "name": "Aurora", "roles": ["Mage"], "lanes": ["Mid"], "short": "AO" },
-    { "id": "badang", "name": "Badang", "roles": ["Fighter"], "lanes": ["EXP", "Roam"], "short": "BD" },
-    { "id": "balmond", "name": "Balmond", "roles": ["Fighter"], "lanes": ["Jungle", "EXP"], "short": "BM", "aliases": ["bal"] },
-    { "id": "bane", "name": "Bane", "roles": ["Fighter", "Mage"], "lanes": ["Jungle", "EXP", "Gold"], "short": "BN" },
-    { "id": "barats", "name": "Barats", "roles": ["Tank", "Fighter"], "lanes": ["Jungle", "EXP"], "short": "BR" },
-    { "id": "baxia", "name": "Baxia", "roles": ["Tank"], "lanes": ["Jungle", "Roam"], "short": "BX" },
-    { "id": "beatrix", "name": "Beatrix", "roles": ["Marksman"], "lanes": ["Gold"], "short": "BT", "aliases": ["bea"] },
-    { "id": "belerick", "name": "Belerick", "roles": ["Tank"], "lanes": ["Roam", "EXP"], "short": "BL", "aliases": ["bel"] },
-    { "id": "benedetta", "name": "Benedetta", "roles": ["Assassin", "Fighter"], "lanes": ["EXP", "Jungle"], "short": "BE", "aliases": ["bene"] },
-    { "id": "brody", "name": "Brody", "roles": ["Marksman"], "lanes": ["Gold"], "short": "BY" },
-    { "id": "bruno", "name": "Bruno", "roles": ["Marksman"], "lanes": ["Gold"], "short": "BU" },
-    { "id": "carmilla", "name": "Carmilla", "roles": ["Support", "Tank"], "lanes": ["Roam"], "short": "CM", "aliases": ["carm"] },
-    { "id": "cecilion", "name": "Cecilion", "roles": ["Mage"], "lanes": ["Mid"], "short": "CE", "aliases": ["ceci"] },
-    { "id": "chang-e", "name": "Chang'e", "roles": ["Mage"], "lanes": ["Mid"], "short": "CH", "aliases": ["change"] },
-    { "id": "chip", "name": "Chip", "roles": ["Support", "Tank"], "lanes": ["Roam"], "short": "CP" },
-    { "id": "chou", "name": "Chou", "roles": ["Fighter"], "lanes": ["Roam", "EXP"], "short": "CO" },
-    { "id": "cici", "name": "Cici", "roles": ["Fighter"], "lanes": ["EXP"], "short": "CI" },
-    { "id": "claude", "name": "Claude", "roles": ["Marksman"], "lanes": ["Gold"], "short": "CL", "aliases": ["claud"] },
-    { "id": "clint", "name": "Clint", "roles": ["Marksman"], "lanes": ["Gold"], "short": "CT" },
-    { "id": "cyclops", "name": "Cyclops", "roles": ["Mage"], "lanes": ["Mid", "Jungle"], "short": "CY", "aliases": ["cycl"] },
-    { "id": "diggie", "name": "Diggie", "roles": ["Support"], "lanes": ["Roam"], "short": "DG" },
-    { "id": "dyrroth", "name": "Dyrroth", "roles": ["Fighter"], "lanes": ["EXP", "Jungle"], "short": "DY", "aliases": ["dyr"] },
-    { "id": "edith", "name": "Edith", "roles": ["Tank", "Marksman"], "lanes": ["EXP", "Roam"], "short": "ED" },
-    { "id": "esmeralda", "name": "Esmeralda", "roles": ["Tank", "Mage"], "lanes": ["EXP"], "short": "ES", "aliases": ["esme"] },
-    { "id": "estes", "name": "Estes", "roles": ["Support"], "lanes": ["Roam"], "short": "ET" },
-    { "id": "eudora", "name": "Eudora", "roles": ["Mage"], "lanes": ["Mid"], "short": "EU" },
-    { "id": "fanny", "name": "Fanny", "roles": ["Assassin"], "lanes": ["Jungle"], "short": "FN" },
-    { "id": "faramis", "name": "Faramis", "roles": ["Support", "Mage"], "lanes": ["Mid", "Roam"], "short": "FM", "aliases": ["fara"] },
-    { "id": "floryn", "name": "Floryn", "roles": ["Support"], "lanes": ["Roam"], "short": "FL" },
-    { "id": "franco", "name": "Franco", "roles": ["Tank"], "lanes": ["Roam"], "short": "FR" },
-    { "id": "fredrinn", "name": "Fredrinn", "roles": ["Fighter", "Tank"], "lanes": ["Jungle", "EXP"], "short": "FD", "aliases": ["fred"] },
-    { "id": "freya", "name": "Freya", "roles": ["Fighter"], "lanes": ["Jungle", "EXP"], "short": "FY" },
-    { "id": "gatotkaca", "name": "Gatotkaca", "roles": ["Tank", "Fighter"], "lanes": ["Roam", "EXP"], "short": "GT", "aliases": ["gatot"] },
-    { "id": "gloo", "name": "Gloo", "roles": ["Tank"], "lanes": ["EXP", "Roam"], "short": "GL" },
-    { "id": "gord", "name": "Gord", "roles": ["Mage"], "lanes": ["Mid"], "short": "GD" },
-    { "id": "granger", "name": "Granger", "roles": ["Marksman"], "lanes": ["Gold", "Jungle"], "short": "GR", "aliases": ["grang"] },
-    { "id": "grock", "name": "Grock", "roles": ["Tank", "Fighter"], "lanes": ["Roam", "EXP"], "short": "GK" },
-    { "id": "guinevere", "name": "Guinevere", "roles": ["Fighter"], "lanes": ["EXP", "Jungle"], "short": "GV", "aliases": ["guin"] },
-    { "id": "gusion", "name": "Gusion", "roles": ["Assassin"], "lanes": ["Jungle", "Mid"], "short": "GS", "aliases": ["gus"] },
-    { "id": "hanabi", "name": "Hanabi", "roles": ["Marksman"], "lanes": ["Gold"], "short": "HN" },
-    { "id": "hanzo", "name": "Hanzo", "roles": ["Assassin"], "lanes": ["Jungle"], "short": "HZ" },
-    { "id": "harith", "name": "Harith", "roles": ["Mage"], "lanes": ["Gold", "Mid"], "short": "HT" },
-    { "id": "harley", "name": "Harley", "roles": ["Assassin", "Mage"], "lanes": ["Jungle", "Mid"], "short": "HL" },
-    { "id": "hayabusa", "name": "Hayabusa", "roles": ["Assassin"], "lanes": ["Jungle"], "short": "HB", "aliases": ["haya"] },
-    { "id": "helcurt", "name": "Helcurt", "roles": ["Assassin"], "lanes": ["Jungle", "Roam"], "short": "HC", "aliases": ["hc"] },
-    { "id": "hilda", "name": "Hilda", "roles": ["Fighter", "Tank"], "lanes": ["Roam", "EXP"], "short": "HD" },
-    { "id": "hylos", "name": "Hylos", "roles": ["Tank"], "lanes": ["Roam", "EXP"], "short": "HY", "aliases": ["hyl"] },
-    { "id": "irithel", "name": "Irithel", "roles": ["Marksman"], "lanes": ["Gold"], "short": "IR", "aliases": ["iri"] },
-    { "id": "ixia", "name": "Ixia", "roles": ["Marksman"], "lanes": ["Gold"], "short": "IX" },
-    { "id": "jawhead", "name": "Jawhead", "roles": ["Fighter"], "lanes": ["Roam", "Jungle", "EXP"], "short": "JH", "aliases": ["jh"] },
-    { "id": "johnson", "name": "Johnson", "roles": ["Tank", "Support"], "lanes": ["Roam"], "short": "JS", "aliases": ["js"] },
-    { "id": "joy", "name": "Joy", "roles": ["Assassin"], "lanes": ["Jungle", "EXP"], "short": "JY" },
-    { "id": "julian", "name": "Julian", "roles": ["Fighter", "Mage"], "lanes": ["Jungle", "EXP", "Mid"], "short": "JL" },
-    { "id": "kadita", "name": "Kadita", "roles": ["Mage", "Assassin"], "lanes": ["Mid", "Roam"], "short": "KD" },
-    { "id": "kagura", "name": "Kagura", "roles": ["Mage"], "lanes": ["Mid"], "short": "KG", "aliases": ["kag"] },
-    { "id": "kaja", "name": "Kaja", "roles": ["Support", "Fighter"], "lanes": ["Roam"], "short": "KJ" },
-    { "id": "kalea", "name": "Kalea", "roles": ["Support", "Fighter"], "lanes": ["Roam", "EXP"], "short": "KL", "aliases": ["kale"] },
-    { "id": "karina", "name": "Karina", "roles": ["Assassin"], "lanes": ["Jungle"], "short": "KN" },
-    { "id": "karrie", "name": "Karrie", "roles": ["Marksman"], "lanes": ["Gold"], "short": "KR" },
-    { "id": "khaleed", "name": "Khaleed", "roles": ["Fighter"], "lanes": ["EXP", "Roam"], "short": "KH" },
-    { "id": "khufra", "name": "Khufra", "roles": ["Tank"], "lanes": ["Roam"], "short": "KF", "aliases": ["khu"] },
-    { "id": "kimmy", "name": "Kimmy", "roles": ["Marksman", "Mage"], "lanes": ["Gold", "Mid"], "short": "KM" },
-    { "id": "lancelot", "name": "Lancelot", "roles": ["Assassin"], "lanes": ["Jungle"], "short": "LC", "aliases": ["lance"] },
-    { "id": "lapu-lapu", "name": "Lapu-Lapu", "roles": ["Fighter"], "lanes": ["EXP"], "short": "LP", "aliases": ["lapu"] },
-    { "id": "layla", "name": "Layla", "roles": ["Marksman"], "lanes": ["Gold"], "short": "LA" },
-    { "id": "leomord", "name": "Leomord", "roles": ["Fighter"], "lanes": ["Jungle"], "short": "LM", "aliases": ["leo"] },
-    { "id": "lesley", "name": "Lesley", "roles": ["Marksman", "Assassin"], "lanes": ["Gold"], "short": "LS" },
-    { "id": "ling", "name": "Ling", "roles": ["Assassin"], "lanes": ["Jungle"], "short": "LG" },
-    { "id": "lolita", "name": "Lolita", "roles": ["Support", "Tank"], "lanes": ["Roam"], "short": "LL" },
-    { "id": "lukas", "name": "Lukas", "roles": ["Fighter"], "lanes": ["EXP", "Jungle"], "short": "LK", "aliases": ["luk"] },
-    { "id": "lunox", "name": "Lunox", "roles": ["Mage"], "lanes": ["Mid", "Gold"], "short": "LX" },
-    { "id": "luo-yi", "name": "Luo Yi", "roles": ["Mage"], "lanes": ["Mid"], "short": "LY", "aliases": ["ly"] },
-    { "id": "lylia", "name": "Lylia", "roles": ["Mage"], "lanes": ["Mid"], "short": "LI" },
-    { "id": "martis", "name": "Martis", "roles": ["Fighter"], "lanes": ["Jungle", "EXP"], "short": "MT" },
-    { "id": "masha", "name": "Masha", "roles": ["Fighter", "Tank"], "lanes": ["EXP", "Gold"], "short": "MS" },
-    { "id": "mathilda", "name": "Mathilda", "roles": ["Support", "Assassin"], "lanes": ["Roam", "Mid"], "short": "MA", "aliases": ["math"] },
-    { "id": "melissa", "name": "Melissa", "roles": ["Marksman"], "lanes": ["Gold"], "short": "ML", "aliases": ["mel"] },
-    { "id": "minotaur", "name": "Minotaur", "roles": ["Tank", "Support"], "lanes": ["Roam"], "short": "MN", "aliases": ["mino"] },
-    { "id": "minsitthar", "name": "Minsitthar", "roles": ["Fighter"], "lanes": ["EXP", "Roam"], "short": "MI", "aliases": ["minsi", "misi"] },
-    { "id": "miya", "name": "Miya", "roles": ["Marksman"], "lanes": ["Gold"], "short": "MY" },
-    { "id": "moskov", "name": "Moskov", "roles": ["Marksman"], "lanes": ["Gold"], "short": "MK" },
-    { "id": "nana", "name": "Nana", "roles": ["Mage"], "lanes": ["Mid"], "short": "NN" },
-    { "id": "natalia", "name": "Natalia", "roles": ["Assassin"], "lanes": ["Roam"], "short": "NT", "aliases": ["nat"] },
-    { "id": "natan", "name": "Natan", "roles": ["Marksman"], "lanes": ["Gold"], "short": "NA" },
-    { "id": "nolan", "name": "Nolan", "roles": ["Assassin"], "lanes": ["Jungle"], "short": "NL" },
-    { "id": "novaria", "name": "Novaria", "roles": ["Mage"], "lanes": ["Mid", "Roam"], "short": "NV", "aliases": ["nov"] },
-    { "id": "odette", "name": "Odette", "roles": ["Mage"], "lanes": ["Mid"], "short": "OD" },
-    { "id": "paquito", "name": "Paquito", "roles": ["Fighter", "Assassin"], "lanes": ["EXP", "Jungle"], "short": "PQ", "aliases": ["paq"] },
-    { "id": "pharsa", "name": "Pharsa", "roles": ["Mage"], "lanes": ["Mid"], "short": "PH" },
-    { "id": "phoveus", "name": "Phoveus", "roles": ["Fighter"], "lanes": ["EXP"], "short": "PV", "aliases": ["phov"] },
-    { "id": "popol-and-kupa", "name": "Popol and Kupa", "roles": ["Marksman"], "lanes": ["Gold", "Jungle"], "short": "PK", "aliases": ["pnk", "popol"] },
-    { "id": "rafaela", "name": "Rafaela", "roles": ["Support"], "lanes": ["Roam"], "short": "RF" },
-    { "id": "roger", "name": "Roger", "roles": ["Fighter", "Marksman"], "lanes": ["Jungle", "Gold"], "short": "RG" },
-    { "id": "ruby", "name": "Ruby", "roles": ["Fighter"], "lanes": ["EXP", "Gold", "Roam"], "short": "RB" },
-    { "id": "saber", "name": "Saber", "roles": ["Assassin"], "lanes": ["Jungle", "Roam"], "short": "SB" },
-    { "id": "selena", "name": "Selena", "roles": ["Assassin", "Mage"], "lanes": ["Roam", "Mid"], "short": "SL" },
-    { "id": "silvanna", "name": "Silvanna", "roles": ["Fighter"], "lanes": ["EXP", "Roam"], "short": "SV" },
-    { "id": "sun", "name": "Sun", "roles": ["Fighter"], "lanes": ["EXP", "Jungle"], "short": "SN" },
-    { "id": "suyou", "name": "Suyou", "roles": ["Assassin", "Fighter"], "lanes": ["Jungle", "EXP"], "short": "SY", "aliases": ["suy"] },
-    { "id": "terizla", "name": "Terizla", "roles": ["Fighter", "Tank"], "lanes": ["EXP"], "short": "TZ", "aliases": ["teriz"] },
-    { "id": "thamuz", "name": "Thamuz", "roles": ["Fighter"], "lanes": ["EXP", "Jungle"], "short": "TM" },
-    { "id": "tigreal", "name": "Tigreal", "roles": ["Tank"], "lanes": ["Roam"], "short": "TG", "aliases": ["tig"] },
-    { "id": "uranus", "name": "Uranus", "roles": ["Tank"], "lanes": ["EXP"], "short": "UR" },
-    { "id": "vale", "name": "Vale", "roles": ["Mage"], "lanes": ["Mid"], "short": "VL" },
-    { "id": "valentina", "name": "Valentina", "roles": ["Mage"], "lanes": ["Mid"], "short": "VT", "aliases": ["valen"] },
-    { "id": "valir", "name": "Valir", "roles": ["Mage"], "lanes": ["Mid", "Roam"], "short": "VR" },
-    { "id": "vexana", "name": "Vexana", "roles": ["Mage"], "lanes": ["Mid"], "short": "VX" },
-    { "id": "wanwan", "name": "Wanwan", "roles": ["Marksman"], "lanes": ["Gold"], "short": "WW", "aliases": ["wan"] },
-    { "id": "x-borg", "name": "X.Borg", "roles": ["Fighter"], "lanes": ["EXP", "Jungle"], "short": "XB", "aliases": ["xb", "xborg"] },
-    { "id": "xavier", "name": "Xavier", "roles": ["Mage"], "lanes": ["Mid"], "short": "XV", "aliases": ["xav"] },
-    { "id": "yi-sun-shin", "name": "Yi Sun-shin", "roles": ["Assassin", "Marksman"], "lanes": ["Jungle"], "short": "YS", "aliases": ["yss"] },
-    { "id": "yin", "name": "Yin", "roles": ["Fighter", "Assassin"], "lanes": ["Jungle", "EXP"], "short": "YN" },
-    { "id": "yu-zhong", "name": "Yu Zhong", "roles": ["Fighter"], "lanes": ["EXP"], "short": "YZ", "aliases": ["yz"] },
-    { "id": "yve", "name": "Yve", "roles": ["Mage"], "lanes": ["Mid"], "short": "YV" },
-    { "id": "zhask", "name": "Zhask", "roles": ["Mage"], "lanes": ["Mid"], "short": "ZK" },
-    { "id": "zhuxin", "name": "Zhuxin", "roles": ["Mage"], "lanes": ["Mid"], "short": "ZX", "aliases": ["zhu"] },
-    { "id": "zilong", "name": "Zilong", "roles": ["Fighter", "Assassin"], "lanes": ["EXP"], "short": "ZL" }
+    {
+      "id": "aamon",
+      "name": "Aamon",
+      "roles": [
+        "Assassin"
+      ],
+      "lanes": [
+        "Jungle"
+      ],
+      "short": "AA"
+    },
+    {
+      "id": "akai",
+      "name": "Akai",
+      "roles": [
+        "Tank"
+      ],
+      "lanes": [
+        "Roam",
+        "Jungle"
+      ],
+      "short": "AK"
+    },
+    {
+      "id": "aldous",
+      "name": "Aldous",
+      "roles": [
+        "Fighter"
+      ],
+      "lanes": [
+        "EXP",
+        "Jungle"
+      ],
+      "short": "AL"
+    },
+    {
+      "id": "alice",
+      "name": "Alice",
+      "roles": [
+        "Mage",
+        "Tank"
+      ],
+      "lanes": [
+        "EXP",
+        "Jungle",
+        "Mid"
+      ],
+      "short": "AI"
+    },
+    {
+      "id": "alpha",
+      "name": "Alpha",
+      "roles": [
+        "Fighter"
+      ],
+      "lanes": [
+        "Jungle",
+        "EXP"
+      ],
+      "short": "AP"
+    },
+    {
+      "id": "alucard",
+      "name": "Alucard",
+      "roles": [
+        "Fighter",
+        "Assassin"
+      ],
+      "lanes": [
+        "Jungle"
+      ],
+      "short": "AC",
+      "aliases": [
+        "alu"
+      ]
+    },
+    {
+      "id": "angela",
+      "name": "Angela",
+      "roles": [
+        "Support"
+      ],
+      "lanes": [
+        "Roam"
+      ],
+      "short": "AN"
+    },
+    {
+      "id": "argus",
+      "name": "Argus",
+      "roles": [
+        "Fighter"
+      ],
+      "lanes": [
+        "EXP"
+      ],
+      "short": "AG"
+    },
+    {
+      "id": "arlott",
+      "name": "Arlott",
+      "roles": [
+        "Fighter",
+        "Assassin"
+      ],
+      "lanes": [
+        "EXP",
+        "Roam"
+      ],
+      "short": "AR",
+      "aliases": [
+        "arl"
+      ]
+    },
+    {
+      "id": "atlas",
+      "name": "Atlas",
+      "roles": [
+        "Tank"
+      ],
+      "lanes": [
+        "Roam"
+      ],
+      "short": "AT"
+    },
+    {
+      "id": "aulus",
+      "name": "Aulus",
+      "roles": [
+        "Fighter"
+      ],
+      "lanes": [
+        "Jungle"
+      ],
+      "short": "AU"
+    },
+    {
+      "id": "aurora",
+      "name": "Aurora",
+      "roles": [
+        "Mage"
+      ],
+      "lanes": [
+        "Mid"
+      ],
+      "short": "AO"
+    },
+    {
+      "id": "badang",
+      "name": "Badang",
+      "roles": [
+        "Fighter"
+      ],
+      "lanes": [
+        "EXP",
+        "Roam"
+      ],
+      "short": "BD"
+    },
+    {
+      "id": "balmond",
+      "name": "Balmond",
+      "roles": [
+        "Fighter"
+      ],
+      "lanes": [
+        "Jungle",
+        "EXP"
+      ],
+      "short": "BM",
+      "aliases": [
+        "bal"
+      ]
+    },
+    {
+      "id": "bane",
+      "name": "Bane",
+      "roles": [
+        "Fighter",
+        "Mage"
+      ],
+      "lanes": [
+        "Jungle",
+        "EXP",
+        "Gold"
+      ],
+      "short": "BN"
+    },
+    {
+      "id": "barats",
+      "name": "Barats",
+      "roles": [
+        "Tank",
+        "Fighter"
+      ],
+      "lanes": [
+        "Jungle",
+        "EXP"
+      ],
+      "short": "BR"
+    },
+    {
+      "id": "baxia",
+      "name": "Baxia",
+      "roles": [
+        "Tank"
+      ],
+      "lanes": [
+        "Jungle",
+        "Roam"
+      ],
+      "short": "BX"
+    },
+    {
+      "id": "beatrix",
+      "name": "Beatrix",
+      "roles": [
+        "Marksman"
+      ],
+      "lanes": [
+        "Gold"
+      ],
+      "short": "BT",
+      "aliases": [
+        "bea"
+      ]
+    },
+    {
+      "id": "belerick",
+      "name": "Belerick",
+      "roles": [
+        "Tank"
+      ],
+      "lanes": [
+        "Roam",
+        "EXP"
+      ],
+      "short": "BL",
+      "aliases": [
+        "bel"
+      ]
+    },
+    {
+      "id": "benedetta",
+      "name": "Benedetta",
+      "roles": [
+        "Assassin",
+        "Fighter"
+      ],
+      "lanes": [
+        "EXP",
+        "Jungle"
+      ],
+      "short": "BE",
+      "aliases": [
+        "bene"
+      ]
+    },
+    {
+      "id": "brody",
+      "name": "Brody",
+      "roles": [
+        "Marksman"
+      ],
+      "lanes": [
+        "Gold"
+      ],
+      "short": "BY"
+    },
+    {
+      "id": "bruno",
+      "name": "Bruno",
+      "roles": [
+        "Marksman"
+      ],
+      "lanes": [
+        "Gold"
+      ],
+      "short": "BU"
+    },
+    {
+      "id": "carmilla",
+      "name": "Carmilla",
+      "roles": [
+        "Support",
+        "Tank"
+      ],
+      "lanes": [
+        "Roam"
+      ],
+      "short": "CM",
+      "aliases": [
+        "carm"
+      ]
+    },
+    {
+      "id": "cecilion",
+      "name": "Cecilion",
+      "roles": [
+        "Mage"
+      ],
+      "lanes": [
+        "Mid"
+      ],
+      "short": "CE",
+      "aliases": [
+        "ceci"
+      ]
+    },
+    {
+      "id": "chang-e",
+      "name": "Chang'e",
+      "roles": [
+        "Mage"
+      ],
+      "lanes": [
+        "Mid"
+      ],
+      "short": "CH",
+      "aliases": [
+        "change"
+      ]
+    },
+    {
+      "id": "chip",
+      "name": "Chip",
+      "roles": [
+        "Support",
+        "Tank"
+      ],
+      "lanes": [
+        "Roam"
+      ],
+      "short": "CP"
+    },
+    {
+      "id": "chou",
+      "name": "Chou",
+      "roles": [
+        "Fighter"
+      ],
+      "lanes": [
+        "Roam",
+        "EXP"
+      ],
+      "short": "CO"
+    },
+    {
+      "id": "cici",
+      "name": "Cici",
+      "roles": [
+        "Fighter"
+      ],
+      "lanes": [
+        "EXP"
+      ],
+      "short": "CI"
+    },
+    {
+      "id": "claude",
+      "name": "Claude",
+      "roles": [
+        "Marksman"
+      ],
+      "lanes": [
+        "Gold"
+      ],
+      "short": "CL",
+      "aliases": [
+        "claud"
+      ]
+    },
+    {
+      "id": "clint",
+      "name": "Clint",
+      "roles": [
+        "Marksman"
+      ],
+      "lanes": [
+        "Gold"
+      ],
+      "short": "CT"
+    },
+    {
+      "id": "cyclops",
+      "name": "Cyclops",
+      "roles": [
+        "Mage"
+      ],
+      "lanes": [
+        "Mid",
+        "Jungle"
+      ],
+      "short": "CY",
+      "aliases": [
+        "cycl"
+      ]
+    },
+    {
+      "id": "diggie",
+      "name": "Diggie",
+      "roles": [
+        "Support"
+      ],
+      "lanes": [
+        "Roam"
+      ],
+      "short": "DG"
+    },
+    {
+      "id": "dori",
+      "name": "Dori",
+      "roles": [
+        "Mage"
+      ],
+      "lanes": [
+        "Mid"
+      ],
+      "short": "DR"
+    },
+    {
+      "id": "dyrroth",
+      "name": "Dyrroth",
+      "roles": [
+        "Fighter"
+      ],
+      "lanes": [
+        "EXP",
+        "Jungle"
+      ],
+      "short": "DY",
+      "aliases": [
+        "dyr"
+      ]
+    },
+    {
+      "id": "edith",
+      "name": "Edith",
+      "roles": [
+        "Tank",
+        "Marksman"
+      ],
+      "lanes": [
+        "EXP",
+        "Roam"
+      ],
+      "short": "ED"
+    },
+    {
+      "id": "esmeralda",
+      "name": "Esmeralda",
+      "roles": [
+        "Tank",
+        "Mage"
+      ],
+      "lanes": [
+        "EXP"
+      ],
+      "short": "ES",
+      "aliases": [
+        "esme"
+      ]
+    },
+    {
+      "id": "estes",
+      "name": "Estes",
+      "roles": [
+        "Support"
+      ],
+      "lanes": [
+        "Roam"
+      ],
+      "short": "ET"
+    },
+    {
+      "id": "eudora",
+      "name": "Eudora",
+      "roles": [
+        "Mage"
+      ],
+      "lanes": [
+        "Mid"
+      ],
+      "short": "EU"
+    },
+    {
+      "id": "fanny",
+      "name": "Fanny",
+      "roles": [
+        "Assassin"
+      ],
+      "lanes": [
+        "Jungle"
+      ],
+      "short": "FN"
+    },
+    {
+      "id": "faramis",
+      "name": "Faramis",
+      "roles": [
+        "Support",
+        "Mage"
+      ],
+      "lanes": [
+        "Mid",
+        "Roam"
+      ],
+      "short": "FM",
+      "aliases": [
+        "fara"
+      ]
+    },
+    {
+      "id": "floryn",
+      "name": "Floryn",
+      "roles": [
+        "Support"
+      ],
+      "lanes": [
+        "Roam"
+      ],
+      "short": "FL"
+    },
+    {
+      "id": "franco",
+      "name": "Franco",
+      "roles": [
+        "Tank"
+      ],
+      "lanes": [
+        "Roam"
+      ],
+      "short": "FR"
+    },
+    {
+      "id": "fredrinn",
+      "name": "Fredrinn",
+      "roles": [
+        "Fighter",
+        "Tank"
+      ],
+      "lanes": [
+        "Jungle",
+        "EXP"
+      ],
+      "short": "FD",
+      "aliases": [
+        "fred"
+      ]
+    },
+    {
+      "id": "freya",
+      "name": "Freya",
+      "roles": [
+        "Fighter"
+      ],
+      "lanes": [
+        "Jungle",
+        "EXP"
+      ],
+      "short": "FY"
+    },
+    {
+      "id": "gatotkaca",
+      "name": "Gatotkaca",
+      "roles": [
+        "Tank",
+        "Fighter"
+      ],
+      "lanes": [
+        "Roam",
+        "EXP"
+      ],
+      "short": "GT",
+      "aliases": [
+        "gatot"
+      ]
+    },
+    {
+      "id": "gloo",
+      "name": "Gloo",
+      "roles": [
+        "Tank"
+      ],
+      "lanes": [
+        "EXP",
+        "Roam"
+      ],
+      "short": "GL"
+    },
+    {
+      "id": "gord",
+      "name": "Gord",
+      "roles": [
+        "Mage"
+      ],
+      "lanes": [
+        "Mid"
+      ],
+      "short": "GD"
+    },
+    {
+      "id": "granger",
+      "name": "Granger",
+      "roles": [
+        "Marksman"
+      ],
+      "lanes": [
+        "Gold",
+        "Jungle"
+      ],
+      "short": "GR",
+      "aliases": [
+        "grang"
+      ]
+    },
+    {
+      "id": "grock",
+      "name": "Grock",
+      "roles": [
+        "Tank",
+        "Fighter"
+      ],
+      "lanes": [
+        "Roam",
+        "EXP"
+      ],
+      "short": "GK"
+    },
+    {
+      "id": "guinevere",
+      "name": "Guinevere",
+      "roles": [
+        "Fighter"
+      ],
+      "lanes": [
+        "EXP",
+        "Jungle"
+      ],
+      "short": "GV",
+      "aliases": [
+        "guin"
+      ]
+    },
+    {
+      "id": "gusion",
+      "name": "Gusion",
+      "roles": [
+        "Assassin"
+      ],
+      "lanes": [
+        "Jungle",
+        "Mid"
+      ],
+      "short": "GS",
+      "aliases": [
+        "gus"
+      ]
+    },
+    {
+      "id": "hanabi",
+      "name": "Hanabi",
+      "roles": [
+        "Marksman"
+      ],
+      "lanes": [
+        "Gold"
+      ],
+      "short": "HN"
+    },
+    {
+      "id": "hanzo",
+      "name": "Hanzo",
+      "roles": [
+        "Assassin"
+      ],
+      "lanes": [
+        "Jungle"
+      ],
+      "short": "HZ"
+    },
+    {
+      "id": "harith",
+      "name": "Harith",
+      "roles": [
+        "Mage"
+      ],
+      "lanes": [
+        "Gold",
+        "Mid"
+      ],
+      "short": "HT"
+    },
+    {
+      "id": "harley",
+      "name": "Harley",
+      "roles": [
+        "Assassin",
+        "Mage"
+      ],
+      "lanes": [
+        "Jungle",
+        "Mid"
+      ],
+      "short": "HL"
+    },
+    {
+      "id": "hayabusa",
+      "name": "Hayabusa",
+      "roles": [
+        "Assassin"
+      ],
+      "lanes": [
+        "Jungle"
+      ],
+      "short": "HB",
+      "aliases": [
+        "haya"
+      ]
+    },
+    {
+      "id": "helcurt",
+      "name": "Helcurt",
+      "roles": [
+        "Assassin"
+      ],
+      "lanes": [
+        "Jungle",
+        "Roam"
+      ],
+      "short": "HC",
+      "aliases": [
+        "hc"
+      ]
+    },
+    {
+      "id": "hilda",
+      "name": "Hilda",
+      "roles": [
+        "Fighter",
+        "Tank"
+      ],
+      "lanes": [
+        "Roam",
+        "EXP"
+      ],
+      "short": "HD"
+    },
+    {
+      "id": "hirara",
+      "name": "Hirara",
+      "roles": [
+        "Assassin"
+      ],
+      "lanes": [
+        "Jungle"
+      ],
+      "short": "HR"
+    },
+    {
+      "id": "hylos",
+      "name": "Hylos",
+      "roles": [
+        "Tank"
+      ],
+      "lanes": [
+        "Roam",
+        "EXP"
+      ],
+      "short": "HY",
+      "aliases": [
+        "hyl"
+      ]
+    },
+    {
+      "id": "irithel",
+      "name": "Irithel",
+      "roles": [
+        "Marksman"
+      ],
+      "lanes": [
+        "Gold"
+      ],
+      "short": "IR",
+      "aliases": [
+        "iri"
+      ]
+    },
+    {
+      "id": "ixia",
+      "name": "Ixia",
+      "roles": [
+        "Marksman"
+      ],
+      "lanes": [
+        "Gold"
+      ],
+      "short": "IX"
+    },
+    {
+      "id": "jawhead",
+      "name": "Jawhead",
+      "roles": [
+        "Fighter"
+      ],
+      "lanes": [
+        "Roam",
+        "Jungle",
+        "EXP"
+      ],
+      "short": "JH",
+      "aliases": [
+        "jh"
+      ]
+    },
+    {
+      "id": "johnson",
+      "name": "Johnson",
+      "roles": [
+        "Tank",
+        "Support"
+      ],
+      "lanes": [
+        "Roam"
+      ],
+      "short": "JS",
+      "aliases": [
+        "js"
+      ]
+    },
+    {
+      "id": "joy",
+      "name": "Joy",
+      "roles": [
+        "Assassin"
+      ],
+      "lanes": [
+        "Jungle",
+        "EXP"
+      ],
+      "short": "JY"
+    },
+    {
+      "id": "julian",
+      "name": "Julian",
+      "roles": [
+        "Fighter",
+        "Mage"
+      ],
+      "lanes": [
+        "Jungle",
+        "EXP",
+        "Mid"
+      ],
+      "short": "JL"
+    },
+    {
+      "id": "kadita",
+      "name": "Kadita",
+      "roles": [
+        "Mage",
+        "Assassin"
+      ],
+      "lanes": [
+        "Mid",
+        "Roam"
+      ],
+      "short": "KD"
+    },
+    {
+      "id": "kagura",
+      "name": "Kagura",
+      "roles": [
+        "Mage"
+      ],
+      "lanes": [
+        "Mid"
+      ],
+      "short": "KG",
+      "aliases": [
+        "kag"
+      ]
+    },
+    {
+      "id": "kaja",
+      "name": "Kaja",
+      "roles": [
+        "Support",
+        "Fighter"
+      ],
+      "lanes": [
+        "Roam"
+      ],
+      "short": "KJ"
+    },
+    {
+      "id": "kalea",
+      "name": "Kalea",
+      "roles": [
+        "Support",
+        "Fighter"
+      ],
+      "lanes": [
+        "Roam",
+        "EXP"
+      ],
+      "short": "KL",
+      "aliases": [
+        "kale"
+      ]
+    },
+    {
+      "id": "karina",
+      "name": "Karina",
+      "roles": [
+        "Assassin"
+      ],
+      "lanes": [
+        "Jungle"
+      ],
+      "short": "KN"
+    },
+    {
+      "id": "karrie",
+      "name": "Karrie",
+      "roles": [
+        "Marksman"
+      ],
+      "lanes": [
+        "Gold"
+      ],
+      "short": "KR"
+    },
+    {
+      "id": "khaleed",
+      "name": "Khaleed",
+      "roles": [
+        "Fighter"
+      ],
+      "lanes": [
+        "EXP",
+        "Roam"
+      ],
+      "short": "KH"
+    },
+    {
+      "id": "khufra",
+      "name": "Khufra",
+      "roles": [
+        "Tank"
+      ],
+      "lanes": [
+        "Roam"
+      ],
+      "short": "KF",
+      "aliases": [
+        "khu"
+      ]
+    },
+    {
+      "id": "kimmy",
+      "name": "Kimmy",
+      "roles": [
+        "Marksman",
+        "Mage"
+      ],
+      "lanes": [
+        "Gold",
+        "Mid"
+      ],
+      "short": "KM"
+    },
+    {
+      "id": "lancelot",
+      "name": "Lancelot",
+      "roles": [
+        "Assassin"
+      ],
+      "lanes": [
+        "Jungle"
+      ],
+      "short": "LC",
+      "aliases": [
+        "lance"
+      ]
+    },
+    {
+      "id": "lapu-lapu",
+      "name": "Lapu-Lapu",
+      "roles": [
+        "Fighter"
+      ],
+      "lanes": [
+        "EXP"
+      ],
+      "short": "LP",
+      "aliases": [
+        "lapu"
+      ]
+    },
+    {
+      "id": "layla",
+      "name": "Layla",
+      "roles": [
+        "Marksman"
+      ],
+      "lanes": [
+        "Gold"
+      ],
+      "short": "LA"
+    },
+    {
+      "id": "leomord",
+      "name": "Leomord",
+      "roles": [
+        "Fighter"
+      ],
+      "lanes": [
+        "Jungle"
+      ],
+      "short": "LM",
+      "aliases": [
+        "leo"
+      ]
+    },
+    {
+      "id": "lesley",
+      "name": "Lesley",
+      "roles": [
+        "Marksman",
+        "Assassin"
+      ],
+      "lanes": [
+        "Gold"
+      ],
+      "short": "LS"
+    },
+    {
+      "id": "ling",
+      "name": "Ling",
+      "roles": [
+        "Assassin"
+      ],
+      "lanes": [
+        "Jungle"
+      ],
+      "short": "LG"
+    },
+    {
+      "id": "lolita",
+      "name": "Lolita",
+      "roles": [
+        "Support",
+        "Tank"
+      ],
+      "lanes": [
+        "Roam"
+      ],
+      "short": "LL"
+    },
+    {
+      "id": "lukas",
+      "name": "Lukas",
+      "roles": [
+        "Fighter"
+      ],
+      "lanes": [
+        "EXP",
+        "Jungle"
+      ],
+      "short": "LK",
+      "aliases": [
+        "luk"
+      ]
+    },
+    {
+      "id": "lunox",
+      "name": "Lunox",
+      "roles": [
+        "Mage"
+      ],
+      "lanes": [
+        "Mid",
+        "Gold"
+      ],
+      "short": "LX"
+    },
+    {
+      "id": "luo-yi",
+      "name": "Luo Yi",
+      "roles": [
+        "Mage"
+      ],
+      "lanes": [
+        "Mid"
+      ],
+      "short": "LY",
+      "aliases": [
+        "ly"
+      ]
+    },
+    {
+      "id": "lylia",
+      "name": "Lylia",
+      "roles": [
+        "Mage"
+      ],
+      "lanes": [
+        "Mid"
+      ],
+      "short": "LI"
+    },
+    {
+      "id": "marcel",
+      "name": "Marcel",
+      "roles": [
+        "Support"
+      ],
+      "lanes": [
+        "Roam"
+      ],
+      "short": "MR"
+    },
+    {
+      "id": "martis",
+      "name": "Martis",
+      "roles": [
+        "Fighter"
+      ],
+      "lanes": [
+        "Jungle",
+        "EXP"
+      ],
+      "short": "MT"
+    },
+    {
+      "id": "masha",
+      "name": "Masha",
+      "roles": [
+        "Fighter",
+        "Tank"
+      ],
+      "lanes": [
+        "EXP",
+        "Gold"
+      ],
+      "short": "MS"
+    },
+    {
+      "id": "mathilda",
+      "name": "Mathilda",
+      "roles": [
+        "Support",
+        "Assassin"
+      ],
+      "lanes": [
+        "Roam",
+        "Mid"
+      ],
+      "short": "MA",
+      "aliases": [
+        "math"
+      ]
+    },
+    {
+      "id": "melissa",
+      "name": "Melissa",
+      "roles": [
+        "Marksman"
+      ],
+      "lanes": [
+        "Gold"
+      ],
+      "short": "ML",
+      "aliases": [
+        "mel"
+      ]
+    },
+    {
+      "id": "minotaur",
+      "name": "Minotaur",
+      "roles": [
+        "Tank",
+        "Support"
+      ],
+      "lanes": [
+        "Roam"
+      ],
+      "short": "MN",
+      "aliases": [
+        "mino"
+      ]
+    },
+    {
+      "id": "minsitthar",
+      "name": "Minsitthar",
+      "roles": [
+        "Fighter"
+      ],
+      "lanes": [
+        "EXP",
+        "Roam"
+      ],
+      "short": "MI",
+      "aliases": [
+        "minsi",
+        "misi"
+      ]
+    },
+    {
+      "id": "miya",
+      "name": "Miya",
+      "roles": [
+        "Marksman"
+      ],
+      "lanes": [
+        "Gold"
+      ],
+      "short": "MY"
+    },
+    {
+      "id": "moskov",
+      "name": "Moskov",
+      "roles": [
+        "Marksman"
+      ],
+      "lanes": [
+        "Gold"
+      ],
+      "short": "MK"
+    },
+    {
+      "id": "nana",
+      "name": "Nana",
+      "roles": [
+        "Mage"
+      ],
+      "lanes": [
+        "Mid"
+      ],
+      "short": "NN"
+    },
+    {
+      "id": "natalia",
+      "name": "Natalia",
+      "roles": [
+        "Assassin"
+      ],
+      "lanes": [
+        "Roam"
+      ],
+      "short": "NT",
+      "aliases": [
+        "nat"
+      ]
+    },
+    {
+      "id": "natan",
+      "name": "Natan",
+      "roles": [
+        "Marksman"
+      ],
+      "lanes": [
+        "Gold"
+      ],
+      "short": "NA"
+    },
+    {
+      "id": "nolan",
+      "name": "Nolan",
+      "roles": [
+        "Assassin"
+      ],
+      "lanes": [
+        "Jungle"
+      ],
+      "short": "NL"
+    },
+    {
+      "id": "novaria",
+      "name": "Novaria",
+      "roles": [
+        "Mage"
+      ],
+      "lanes": [
+        "Mid",
+        "Roam"
+      ],
+      "short": "NV",
+      "aliases": [
+        "nov"
+      ]
+    },
+    {
+      "id": "obsidia",
+      "name": "Obsidia",
+      "roles": [
+        "Marksman"
+      ],
+      "lanes": [
+        "Gold"
+      ],
+      "short": "OB"
+    },
+    {
+      "id": "odette",
+      "name": "Odette",
+      "roles": [
+        "Mage"
+      ],
+      "lanes": [
+        "Mid"
+      ],
+      "short": "OD"
+    },
+    {
+      "id": "paquito",
+      "name": "Paquito",
+      "roles": [
+        "Fighter",
+        "Assassin"
+      ],
+      "lanes": [
+        "EXP",
+        "Jungle"
+      ],
+      "short": "PQ",
+      "aliases": [
+        "paq"
+      ]
+    },
+    {
+      "id": "pharsa",
+      "name": "Pharsa",
+      "roles": [
+        "Mage"
+      ],
+      "lanes": [
+        "Mid"
+      ],
+      "short": "PH"
+    },
+    {
+      "id": "phoveus",
+      "name": "Phoveus",
+      "roles": [
+        "Fighter"
+      ],
+      "lanes": [
+        "EXP"
+      ],
+      "short": "PV",
+      "aliases": [
+        "phov"
+      ]
+    },
+    {
+      "id": "popol-and-kupa",
+      "name": "Popol and Kupa",
+      "roles": [
+        "Marksman"
+      ],
+      "lanes": [
+        "Gold",
+        "Jungle"
+      ],
+      "short": "PK",
+      "aliases": [
+        "pnk",
+        "popol"
+      ]
+    },
+    {
+      "id": "rafaela",
+      "name": "Rafaela",
+      "roles": [
+        "Support"
+      ],
+      "lanes": [
+        "Roam"
+      ],
+      "short": "RF"
+    },
+    {
+      "id": "roger",
+      "name": "Roger",
+      "roles": [
+        "Fighter",
+        "Marksman"
+      ],
+      "lanes": [
+        "Jungle",
+        "Gold"
+      ],
+      "short": "RG"
+    },
+    {
+      "id": "ruby",
+      "name": "Ruby",
+      "roles": [
+        "Fighter"
+      ],
+      "lanes": [
+        "EXP",
+        "Gold",
+        "Roam"
+      ],
+      "short": "RB"
+    },
+    {
+      "id": "saber",
+      "name": "Saber",
+      "roles": [
+        "Assassin"
+      ],
+      "lanes": [
+        "Jungle",
+        "Roam"
+      ],
+      "short": "SB"
+    },
+    {
+      "id": "selena",
+      "name": "Selena",
+      "roles": [
+        "Assassin",
+        "Mage"
+      ],
+      "lanes": [
+        "Roam",
+        "Mid"
+      ],
+      "short": "SL"
+    },
+    {
+      "id": "silvanna",
+      "name": "Silvanna",
+      "roles": [
+        "Fighter"
+      ],
+      "lanes": [
+        "EXP",
+        "Roam"
+      ],
+      "short": "SV"
+    },
+    {
+      "id": "sora",
+      "name": "Sora",
+      "roles": [
+        "Fighter",
+        "Assassin"
+      ],
+      "lanes": [
+        "EXP"
+      ],
+      "short": "SR"
+    },
+    {
+      "id": "sun",
+      "name": "Sun",
+      "roles": [
+        "Fighter"
+      ],
+      "lanes": [
+        "EXP",
+        "Jungle"
+      ],
+      "short": "SN"
+    },
+    {
+      "id": "suyou",
+      "name": "Suyou",
+      "roles": [
+        "Assassin",
+        "Fighter"
+      ],
+      "lanes": [
+        "Jungle",
+        "EXP"
+      ],
+      "short": "SY",
+      "aliases": [
+        "suy"
+      ]
+    },
+    {
+      "id": "terizla",
+      "name": "Terizla",
+      "roles": [
+        "Fighter",
+        "Tank"
+      ],
+      "lanes": [
+        "EXP"
+      ],
+      "short": "TZ",
+      "aliases": [
+        "teriz"
+      ]
+    },
+    {
+      "id": "thamuz",
+      "name": "Thamuz",
+      "roles": [
+        "Fighter"
+      ],
+      "lanes": [
+        "EXP",
+        "Jungle"
+      ],
+      "short": "TM"
+    },
+    {
+      "id": "tigreal",
+      "name": "Tigreal",
+      "roles": [
+        "Tank"
+      ],
+      "lanes": [
+        "Roam"
+      ],
+      "short": "TG",
+      "aliases": [
+        "tig"
+      ]
+    },
+    {
+      "id": "uranus",
+      "name": "Uranus",
+      "roles": [
+        "Tank"
+      ],
+      "lanes": [
+        "EXP"
+      ],
+      "short": "UR"
+    },
+    {
+      "id": "vale",
+      "name": "Vale",
+      "roles": [
+        "Mage"
+      ],
+      "lanes": [
+        "Mid"
+      ],
+      "short": "VL"
+    },
+    {
+      "id": "valentina",
+      "name": "Valentina",
+      "roles": [
+        "Mage"
+      ],
+      "lanes": [
+        "Mid"
+      ],
+      "short": "VT",
+      "aliases": [
+        "valen"
+      ]
+    },
+    {
+      "id": "valir",
+      "name": "Valir",
+      "roles": [
+        "Mage"
+      ],
+      "lanes": [
+        "Mid",
+        "Roam"
+      ],
+      "short": "VR"
+    },
+    {
+      "id": "vexana",
+      "name": "Vexana",
+      "roles": [
+        "Mage"
+      ],
+      "lanes": [
+        "Mid"
+      ],
+      "short": "VX"
+    },
+    {
+      "id": "wanwan",
+      "name": "Wanwan",
+      "roles": [
+        "Marksman"
+      ],
+      "lanes": [
+        "Gold"
+      ],
+      "short": "WW",
+      "aliases": [
+        "wan"
+      ]
+    },
+    {
+      "id": "x-borg",
+      "name": "X.Borg",
+      "roles": [
+        "Fighter"
+      ],
+      "lanes": [
+        "EXP",
+        "Jungle"
+      ],
+      "short": "XB",
+      "aliases": [
+        "xb",
+        "xborg"
+      ]
+    },
+    {
+      "id": "xavier",
+      "name": "Xavier",
+      "roles": [
+        "Mage"
+      ],
+      "lanes": [
+        "Mid"
+      ],
+      "short": "XV",
+      "aliases": [
+        "xav"
+      ]
+    },
+    {
+      "id": "yi-sun-shin",
+      "name": "Yi Sun-shin",
+      "roles": [
+        "Assassin",
+        "Marksman"
+      ],
+      "lanes": [
+        "Jungle"
+      ],
+      "short": "YS",
+      "aliases": [
+        "yss"
+      ]
+    },
+    {
+      "id": "yin",
+      "name": "Yin",
+      "roles": [
+        "Fighter",
+        "Assassin"
+      ],
+      "lanes": [
+        "Jungle",
+        "EXP"
+      ],
+      "short": "YN"
+    },
+    {
+      "id": "yu-zhong",
+      "name": "Yu Zhong",
+      "roles": [
+        "Fighter"
+      ],
+      "lanes": [
+        "EXP"
+      ],
+      "short": "YZ",
+      "aliases": [
+        "yz"
+      ]
+    },
+    {
+      "id": "yve",
+      "name": "Yve",
+      "roles": [
+        "Mage"
+      ],
+      "lanes": [
+        "Mid"
+      ],
+      "short": "YV"
+    },
+    {
+      "id": "zetian",
+      "name": "Zetian",
+      "roles": [
+        "Mage"
+      ],
+      "lanes": [
+        "Mid"
+      ],
+      "short": "ZT"
+    },
+    {
+      "id": "zhask",
+      "name": "Zhask",
+      "roles": [
+        "Mage"
+      ],
+      "lanes": [
+        "Mid"
+      ],
+      "short": "ZK"
+    },
+    {
+      "id": "zhuxin",
+      "name": "Zhuxin",
+      "roles": [
+        "Mage"
+      ],
+      "lanes": [
+        "Mid"
+      ],
+      "short": "ZX",
+      "aliases": [
+        "zhu"
+      ]
+    },
+    {
+      "id": "zilong",
+      "name": "Zilong",
+      "roles": [
+        "Fighter",
+        "Assassin"
+      ],
+      "lanes": [
+        "EXP"
+      ],
+      "short": "ZL"
+    }
   ]
 }
